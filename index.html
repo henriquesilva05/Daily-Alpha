@@ -4569,6 +4569,7 @@ function drawLine(el){var cfg=el._cfg;if(!cfg)return;var W=Math.max(280,el.clien
   cfg.series.forEach(function(se,si){var d='',open=false,area='',first=-1,lastI=-1;se.vals.forEach(function(v,i){if(v==null||!isFinite(v)){open=false;return}var p=X(i).toFixed(1)+','+Y(v).toFixed(1);d+=(open?'L':'M')+p;open=true;if(first<0)first=i;lastI=i});
     if(se.area&&first>=0){var base=(pt+ih).toFixed(1);area='<path d="'+d+'L'+X(lastI).toFixed(1)+','+base+'L'+X(first).toFixed(1)+','+base+'Z" fill="'+se.color+'" opacity=".09"/>'}
     s+=area+'<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="'+(se.w||2)+'" stroke-linejoin="round" stroke-linecap="round"'+(se.dash?' stroke-dasharray="5 4"':'')+'/>'});
+  if(cfg.marks)cfg.marks.forEach(function(m){if(m.i<0||m.i>=n||m.v==null||!isFinite(m.v))return;var x=X(m.i),y=Y(m.v),up=m.type==='golden',col=up?'var(--up)':'var(--down)',xs=x.toFixed(1),ys=y.toFixed(1);s+='<line x1="'+xs+'" x2="'+xs+'" y1="'+pt+'" y2="'+(pt+ih)+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="2 3" opacity=".55"/><circle cx="'+xs+'" cy="'+ys+'" r="7.5" fill="'+col+'" stroke="var(--surface)" stroke-width="2"/><path d="'+(up?'M'+(x-3.6)+' '+(y+2.2)+'L'+(x+3.6)+' '+(y+2.2)+'L'+x+' '+(y-3.4)+'Z':'M'+(x-3.6)+' '+(y-2.2)+'L'+(x+3.6)+' '+(y-2.2)+'L'+x+' '+(y+3.4)+'Z')+'" fill="#fff"/>'});
   s+='<g class="hov" style="display:none"><line y1="'+pt+'" y2="'+(pt+ih)+'" stroke="var(--muted)" stroke-width="1"/>'+cfg.series.map(function(se){return '<circle r="4.5" fill="'+se.color+'" stroke="var(--surface)" stroke-width="2"/>'}).join('')+'</g>';
   s+='<rect x="'+pl+'" y="0" width="'+iw+'" height="'+H+'" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>';
   el.innerHTML=s;var svg=el.querySelector('svg'),g=svg.querySelector('.hov'),ln=g.querySelector('line'),cs=g.querySelectorAll('circle'),tip=el.querySelector('.tip');
@@ -4715,12 +4716,92 @@ function analyse(Sx,a){var n=Sx.c.length,last=Sx.c[n-1],lastD=Sx.d[n-1],o={};o.r
   function ma(k){if(n<k)return null;var s=0;for(var i=n-k;i<n;i++)s+=Sx.c[i];return s/k}o.ma50=ma(50);o.ma200=ma(200);
   var hi=-Infinity,lo=Infinity;for(var j=Math.max(0,idxOn(Sx,from));j<n;j++){if(Sx.h[j]>hi)hi=Sx.h[j];if(Sx.l[j]<lo)lo=Sx.l[j]}o.hi=hi;o.lo=lo;o.first=Sx.d[0];return o}
 function maSeries(c,k){var out=[],s=0;for(var i=0;i<c.length;i++){s+=c[i];if(i>=k)s-=c[i-k];out.push(i>=k-1?s/k:null)}return out}
+/* ================= Golden cross and death cross ================= */
+function maCrosses(c){var a=maSeries(c,50),b=maSeries(c,200),out=[],prev=null;for(var i=0;i<c.length;i++){if(a[i]==null||b[i]==null)continue;var s=a[i]>b[i]?1:a[i]<b[i]?-1:0;if(s===0)continue;if(prev!=null&&s!==prev)out.push({i:i,type:s>0?'golden':'death'});prev=s}return {list:out,state:prev,m50:a,m200:b}}
+function crossName(t){return t==='golden'?'Golden cross':'Death cross'}
+function crossSection(Sx,c,uf){var n=Sx.c.length;
+  var head='<div class="cx-box"><div class="cx-top"><h4>Golden cross and death cross</h4>';
+  if(n<210)return head+'</div><p class="note">There isn’t enough history yet: more than 200 days of prices are needed for the 200-day average.</p></div>';
+  var X=maCrosses(Sx.c),L=X.list,last=L[L.length-1],m50=X.m50[n-1],m200=X.m200[n-1],gap=m200?m50/m200-1:null,up=X.state>0;
+  var h=head+(sr.ma?'':'<button type="button" class="btn sm" data-cross-show>Show on chart</button>')+'</div>';
+  h+='<div class="cx-state '+(up?'up':'dn')+'"><span class="cx-ic" aria-hidden="true">'+(up?'▲':'▼')+'</span><div><b>'+(up?'50-day average above the 200-day':'50-day average below the 200-day')+'</b><span>'+(up?'The price has been rising relative to recent months: a sign of an uptrend.':'The price has been falling relative to recent months: a sign of a downtrend.')+(gap!=null?' Gap between the two averages: <b class="mono">'+pct(gap,1)+'</b>.':'')+'</span></div></div>';
+  if(last){var pThen=Sx.c[last.i],since=Sx.c[n-1]/pThen-1;
+    h+='<dl class="kv" style="margin-top:12px"><div><dt>Last cross</dt><dd><span class="cx-tag '+last.type+'">'+crossName(last.type)+'</span> <span class="sub">'+fdate(Sx.d[last.i])+'</span></dd></div><div><dt>Price that day</dt><dd>'+esc(money(pThen*uf,c))+'</dd></div><div><dt>Change since then</dt><dd class="'+cls(since)+'">'+pct(since)+'</dd></div></dl>';
+    var rows=L.slice(-6).reverse().map(function(k){var d=Sx.d[k.i],p=Sx.c[k.i],t=addDays(d,91),j=idxOn(Sx,t),after=(t<=Sx.d[n-1]&&j>k.i)?Sx.c[j]/p-1:null;
+      return '<tr><td>'+fdate(d)+'</td><td><span class="cx-tag '+k.type+'">'+crossName(k.type)+'</span></td><td>'+esc(money(p*uf,c))+'</td><td class="'+(after==null?'':cls(after))+'">'+(after==null?'<span class="sub">not yet</span>':pct(after,1))+'</td></tr>'}).join('');
+    h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Cross</th><th>Price</th><th>3 months later</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="note">Crosses found since '+fdate(Sx.d[199])+'. The right-hand column shows what the price did next, so you can see whether the signal worked.</p>'}
+  else h+='<p class="note" style="margin-top:10px">No crosses since '+fdate(Sx.d[199])+'.</p>';
+  h+='<details class="gl"><summary>How are these signals used?</summary><dl><dt>Golden cross</dt><dd>Happens when the 50-day average moves above the 200-day average. Many investors read it as the start of an uptrend.</dd><dt>Death cross</dt><dd>Happens when the 50-day average falls below the 200-day average. It’s usually read as a sign of a downtrend.</dd><dt>Be careful</dt><dd>Because averages use past prices, the signal always arrives late, and sideways markets produce many false signals. Use them as one more piece of your analysis, never on their own.</dd></dl></details></div>';
+  return h}
+
+/* ================= Intrinsic value ================= */
+function ivNum(v){if(v==null||v==='')return null;var x=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null}
+function ivState(a){if(!sr.iv||sr.iv.s!==a.s)sr.iv={s:a.s,base:'fcf',eps:'',fcf:'',g:'8',n:'10',gt:'2,5',r:'9',aaa:'5',mos:'25',ed:{},st:'',src:'',hint:'',tdDone:false,avDone:false};return sr.iv}
+function ivSet(I,k,v,dec){if(v==null||!isFinite(v)||I.ed[k])return;I[k]=String(+v.toFixed(dec==null?2:dec)).replace('.',',')}
+function ivFromTD(I,st){if(I.tdDone||!st)return;I.tdDone=true;var f=st.financials||{},inc=f.income_statement||{},cf=f.cash_flow||{},ss=st.stock_statistics||{};
+  var eps=num(inc.diluted_eps_ttm),sh=num(ss.shares_outstanding),fcf=num(cf.levered_free_cash_flow_ttm);
+  if(eps!=null){ivSet(I,'eps',eps);I.src='Twelve Data'}if(fcf!=null&&sh>0){ivSet(I,'fcf',fcf/sh);I.src='Twelve Data'}}
+function ivLoad(a){var I=ivState(a);if(!isUS(a)){I.st='Automatic data is only available for US companies. Type the values yourself (they’re in the company’s annual report).';ivPaint(a);return}
+  I.st='Loading company data…';ivPaint(a);
+  call(AV,'OVERVIEW',{symbol:a.s},864e5,function(d){var eps=num(d.EPS),sh=num(d.SharesOutstanding);if(eps==null&&!sh)throw 0;return {eps:eps,sh:sh,bv:num(d.BookValue),tgt:num(d.AnalystTargetPrice)}}).then(function(o){
+    if(!sr.iv||sr.iv.s!==a.s)return;if(!o.ok){I.st=errText(o);ivPaint(a);return}var O=o.data;if(O.eps!=null)ivSet(I,'eps',O.eps);I.tgt=O.tgt;I.bv=O.bv;
+    return call(AV,'CASH_FLOW',{symbol:a.s},864e5,function(d){var R=(d&&d.annualReports)||[];return R.slice(0,6).map(function(x){var ocf=num(x.operatingCashflow),cap=num(x.capitalExpenditures);return {y:String(x.fiscalDateEnding||'').slice(0,4),fcf:ocf==null?null:ocf-Math.abs(cap||0)}}).filter(function(x){return x.fcf!=null})}).then(function(r){
+      if(!sr.iv||sr.iv.s!==a.s)return;I.avDone=true;I.src='Alpha Vantage';
+      if(r.ok&&r.data.length&&O.sh>0){var R=r.data;ivSet(I,'fcf',R[0].fcf/O.sh);I.hist=R.slice().reverse();
+        var k=R.length-1;if(k>=3&&R[0].fcf>0&&R[k].fcf>0){var cagr=Math.pow(R[0].fcf/R[k].fcf,1/k)-1;I.hint='Over the last '+k+' years, free cash flow grew on average '+pct(cagr,1)+' a year.';if(!I.ed.g)ivSet(I,'g',Math.max(0,Math.min(15,cagr*100)),1)}}
+      I.st='';ivPaint(a)})}).catch(function(){I.st='Couldn’t load the data. Try again shortly.';ivPaint(a)})}
+function ivDCF(B,g,n,gt,r){if(!(B>0)||!(r>gt)||n<1)return null;var v=0,cf=B;for(var t=1;t<=n;t++){cf*=1+g;v+=cf/Math.pow(1+r,t)}return v+cf*(1+gt)/(r-gt)/Math.pow(1+r,n)}
+function ivGraham(eps,g,aaa){if(!(eps>0)||!(aaa>0))return null;return eps*(8.5+2*Math.min(g*100,20))*4.4/(aaa*100)}
+function ivCalc(I){var B=ivNum(I.base==='fcf'?I.fcf:I.eps),eps=ivNum(I.eps),g=(ivNum(I.g)||0)/100,n=Math.round(ivNum(I.n)||10),gt=(ivNum(I.gt)||0)/100,r=(ivNum(I.r)||0)/100,aaa=(ivNum(I.aaa)||0)/100,mos=Math.max(0,Math.min(90,ivNum(I.mos)||0))/100;
+  n=Math.max(1,Math.min(20,n));return {B:B,g:g,n:n,gt:gt,r:r,dcf:ivDCF(B,g,n,gt,r),gr:ivGraham(eps,g,aaa),mos:mos,eps:eps}}
+function ivOut(a,price,c){var I=ivState(a),R=ivCalc(I),M=function(v){return money(v,c)};var vals=[R.dcf,R.gr].filter(function(v){return v!=null&&isFinite(v)}),avg=vals.length?vals.reduce(function(s,v){return s+v},0)/vals.length:null;
+  var why='';if(R.B==null)why='Fill in the base value to calculate.';else if(R.B<=0)why='With negative earnings or cash flow these methods don’t work: the company doesn’t yet generate enough cash to be valued this way.';else if(R.r<=R.gt)why='The discount rate must be higher than the long-term growth.';
+  var h='<div class="iv-res"><div class="iv-card"><span class="n">Discounted cash flow</span><span class="v">'+(R.dcf!=null?esc(M(R.dcf)):'—')+'</span><span class="sub">'+(I.base==='fcf'?'based on free cash flow':'based on earnings per share')+'</span></div>'+
+    '<div class="iv-card"><span class="n">Graham formula</span><span class="v">'+(R.gr!=null?esc(M(R.gr)):'—')+'</span><span class="sub">based on earnings per share</span></div>'+
+    '<div class="iv-card main"><span class="n">Estimated intrinsic value</span><span class="v">'+(avg!=null?esc(M(avg)):'—')+'</span><span class="sub">'+(vals.length>1?'average of both methods':vals.length?'only one method available':'')+'</span></div></div>';
+  if(why)h+='<p class="note iv-why">'+why+'</p>';
+  if(avg!=null&&price!=null){var diff=price/avg-1,buy=avg*(1-R.mos),st=price<=buy?'up':price<=avg*1.1?'mid':'dn';
+    var txt=st==='up'?'The price is below the estimated value, even with your margin of safety.':st==='mid'?'The price is close to the estimated value.':'The price is above the estimated value.';
+    h+='<div class="iv-verdict '+st+'"><b>'+txt+'</b><span>Current price: <b class="mono">'+esc(M(price))+'</b> ('+upct(Math.abs(diff),1)+(diff<0?' below':' above')+'). Maximum price with a margin of safety of '+fnum(R.mos*100,0)+'%: <b class="mono">'+esc(M(buy))+'</b>.</span></div>'}
+  if(I.tgt)h+='<p class="note">For comparison: the analysts’ average price target is '+esc(M(I.tgt))+'.</p>';
+  if(R.B>0&&R.r>R.gt){var rs=[R.r-0.01,R.r,R.r+0.01],gs=[R.g-0.02,R.g,R.g+0.02];
+    h+='<details class="gl"><summary>What if the assumptions change?</summary><p class="note">Discounted cash flow value for other combinations of growth and discount rate. Notice how small changes move the result a lot.</p><div class="tbl-wrap"><table class="tbl iv-sens"><thead><tr><th>Growth ↓ / Discount →</th>'+rs.map(function(r){return '<th>'+fnum(r*100,1)+'%</th>'}).join('')+'</tr></thead><tbody>'+gs.map(function(g){return '<tr><th>'+fnum(g*100,1)+'%</th>'+rs.map(function(r){var v=ivDCF(R.B,g,R.n,R.gt,r);var on=Math.abs(g-R.g)<1e-9&&Math.abs(r-R.r)<1e-9;return '<td'+(on?' class="on"':'')+'>'+(v!=null?esc(M(v)):'—')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></details>'}
+  return h}
+function ivField(id,lab,val,help,suf){return '<label class="f">'+lab+'<span class="iv-in"><input class="in" id="iv-'+id+'" data-iv="'+id+'" inputmode="decimal" autocomplete="off" value="'+esc(val)+'">'+(suf?'<i>'+suf+'</i>':'')+'</span>'+(help?'<span class="cap">'+help+'</span>':'')+'</label>'}
+function ivSection(a,D,price,c){var I=ivState(a);if(D.st&&D.st.ok)ivFromTD(I,D.st.data);
+  var hist=I.hist&&I.hist.length>1?'<p class="note"><b>Free cash flow by year</b></p>'+vbars(I.hist.map(function(x){return {l:"'"+x.y.slice(2),t:x.y,v:Math.max(0,x.fcf)}}),function(v){return big(v,c)},'Free cash flow'):'';
+  var body='<p class="note">Intrinsic value is an estimate of what a share is worth, based on the cash the company will generate in the future. Comparing it with the price helps you judge whether the share looks expensive or cheap. The result depends heavily on the values you choose, so try changing them.</p>'+
+    '<div class="row iv-load"><button type="button" class="btn" data-iv-load'+(I.avDone?' disabled':'')+'>'+(I.avDone?'✓ Company data loaded':'Fill in with company data')+'</button><span class="sub" id="iv-st" role="status">'+esc(I.st||(I.src?'Data from '+I.src+'.':''))+'</span></div>'+
+    '<form class="iv-form" id="iv-form" novalidate><div class="seg iv-seg" role="group" aria-label="Base value"><button type="button" data-iv-base="fcf" aria-pressed="'+(I.base==='fcf')+'">Free cash flow</button><button type="button" data-iv-base="eps" aria-pressed="'+(I.base==='eps')+'">Earnings per share</button></div><div class="iv-grid">'+
+    ivField('fcf','Free cash flow per share',I.fcf,'Cash left per share after investments, over the last 12 months or year.',SYM[c]||c)+
+    ivField('eps','Earnings per share',I.eps,'Last 12 months’ profit divided by the number of shares.',SYM[c]||c)+
+    ivField('g','Expected annual growth',I.g,I.hint||'Above 15% is very optimistic. When in doubt, be cautious.','%')+
+    ivField('n','Years of growth',I.n,'How many years the company grows at that pace (usually 5 to 10).','years')+
+    ivField('gt','Growth after that',I.gt,'Forever, so it should be low, close to inflation (2% to 3%).','%')+
+    ivField('r','Return you require (discount rate)',I.r,'The yearly return you want. Riskier companies call for a higher rate (8% to 12%).','%')+
+    ivField('aaa','AAA bond yield',I.aaa,'Used in the Graham formula: the yield on the safest corporate bonds.','%')+
+    ivField('mos','Margin of safety',I.mos,'Discount you require on the estimated value to protect yourself from mistakes.','%')+
+    '</div></form><div id="iv-out">'+ivOut(a,price,c)+'</div>'+hist+
+    '<details class="gl"><summary>How do these methods work?</summary><dl><dt>Discounted cash flow</dt><dd>Projects the cash the company will generate in the coming years and brings it back to today’s values, because 1 euro in 10 years is worth less than 1 euro today. The discount rate is the return you require.</dd><dt>Graham formula</dt><dd>Created by Benjamin Graham, Warren Buffett’s teacher: value = EPS × (8.5 + 2 × growth) × 4.4 ÷ AAA bond yield. It’s simple and good for a first idea.</dd><dt>Margin of safety</dt><dd>Since any estimate can be wrong, many investors only buy when the price is well below the estimated value.</dd></dl></details>'+
+    '<p class="note">This is a learning tool, not a recommendation to buy or sell. It works best for stable, profitable companies; it doesn’t suit banks, loss-making companies or businesses in big transitions.</p>';
+  return sec('Intrinsic value calculator',body,'sr-iv')}
+function ivPaint(a){var box=$('sr-iv');if(!box||!sr.a||sr.a.s!==a.s){return}var D=sr.data,q=D.q&&D.q.ok?D.q.data:null,Sx=D.s&&D.s.ok?D.s.data:null,c=curOf(a)||(q&&q.cur)||a.cur,uf=unitF(a);var price=q?q.close*uf:Sx?Sx.c[Sx.c.length-1]*uf:null;
+  var tmp=document.createElement('div');tmp.innerHTML=ivSection(a,D,price,c);box.replaceWith(tmp.firstChild)}
+function ivRefresh(){var a=sr.a;if(!a)return;var D=sr.data,q=D.q&&D.q.ok?D.q.data:null,Sx=D.s&&D.s.ok?D.s.data:null,c=curOf(a)||(q&&q.cur)||a.cur,uf=unitF(a);var price=q?q.close*uf:Sx?Sx.c[Sx.c.length-1]*uf:null;var o=$('iv-out');if(o)o.innerHTML=ivOut(a,price,c)}
+if(!window.__ivBound){window.__ivBound=1;
+  document.addEventListener('input',function(e){var t=e.target;if(!t||!t.getAttribute)return;var k=t.getAttribute('data-iv');if(!k||!sr.a)return;var I=ivState(sr.a);I[k]=t.value;I.ed[k]=1;ivRefresh()});
+  document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var el;
+    if((el=t.closest('[data-iv-load]'))){if(sr.a)ivLoad(sr.a);return}
+    if((el=t.closest('[data-iv-base]'))){var I=ivState(sr.a);I.base=el.getAttribute('data-iv-base');document.querySelectorAll('[data-iv-base]').forEach(function(b){b.setAttribute('aria-pressed',String(b===el))});ivRefresh();return}
+    if(t.closest('[data-cross-show]')){sr.ma=true;renderAsset();var ch=$('sr-chart');if(ch)ch.scrollIntoView({behavior:'smooth',block:'center'})}});
+  document.addEventListener('submit',function(e){if(e.target&&e.target.id==='iv-form')e.preventDefault()})}
+
 function renderAsset(){var box=$('sr-asset');if(!box)return;var a=sr.a;if(!a){box.innerHTML='';return}var D=sr.data,q=D.q&&D.q.ok?D.q.data:null,Sx=D.s&&D.s.ok?D.s.data:null,c=curOf(a)||(q&&q.cur)||a.cur,uf=unitF(a);
   var price=q?q.close:Sx?Sx.c[Sx.c.length-1]:null,chg=q?q.chg:null,pc=q&&q.pc!=null?q.pc/100:null,pdp=a.t==='fx'?4:(price!=null?autoD(price*uf):2);
   var h='<section class="card"><div class="ahead"><div><div class="row"><span class="badge">'+esc(TYPE_PT[a.t]||'Asset')+'</span><span class="sub">'+esc([a.s,a.x,a.c].filter(Boolean).join(' · '))+'</span></div><h2 style="margin-top:6px">'+esc((q&&q.name)||a.n)+'</h2></div><div style="text-align:right">'+(price!=null?'<div class="price">'+esc(money(price*uf,c,pdp))+'</div><div class="mono '+cls(chg)+'">'+(chg!=null?(chg>0?'+':'')+fnum(chg*uf,pdp)+' ('+pct(pc)+') today':'')+'</div><div class="sub">'+(q?(q.mo?'Market open':'Market closed')+(q.ts?' · '+new Date(q.ts*1000).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''):'')+'</div>':(D.q?'<p class="note">'+esc(errText(D.q))+'</p>':'<p class="skel">Loading the quote…</p>'))+'</div></div>'+
     '<div class="row" style="margin-top:14px"><button class="btn pri" type="button" data-sr-act="addpf">+ Add to portfolio</button><button class="btn" type="button" data-sr-act="explain" id="sr-xbtn"'+(sampleOK===false?' hidden':'')+'>✦ Explain this asset to me</button><button class="btn" type="button" data-sr-act="fav" aria-pressed="'+isFav(a)+'">'+(isFav(a)?'★ Following':'☆ Follow')+'</button><button class="btn" type="button" data-sr-act="alert">Create alert</button></div><div id="sr-al"></div><div id="sr-x">'+(sr.expl||'')+'</div></section>';
   // gráfico
-  var chartBody;if(Sx){var ranges=['1M','3M','6M','1A','3A','5A'];chartBody='<div class="ch-head"><h3>Price chart</h3>'+rangeChips(sr.range,ranges,'data-sr-r')+'</div><div class="row" style="margin-top:8px"><label class="sub" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="sr-ma"'+(sr.ma?' checked':'')+'> Show 50- and 200-day moving averages</label></div><div id="sr-perf" class="note"></div>'+(sr.ma?'<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Price</span><span><i class="sw" style="background:var(--flat)"></i>50-day average</span><span><i class="sw dash"></i>200-day average</span></div>':'')+'<div class="chart" id="sr-chart"></div><p class="sub" style="margin:6px 0 0">Daily closing prices since '+fdate(Sx.d[0])+'.</p>'}else chartBody='<h3>Price chart</h3>'+wait(D.s,'Loading the history…');
+  var chartBody;if(Sx){var ranges=['1M','3M','6M','1A','3A','5A'];chartBody='<div class="ch-head"><h3>Price chart</h3>'+rangeChips(sr.range,ranges,'data-sr-r')+'</div><div class="row" style="margin-top:8px"><label class="sub" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="sr-ma"'+(sr.ma?' checked':'')+'> Show 50- and 200-day moving averages and crosses</label></div><div id="sr-perf" class="note"></div>'+(sr.ma?'<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Price</span><span><i class="sw" style="background:var(--flat)"></i>50-day average</span><span><i class="sw dash"></i>200-day average</span><span><i class="cxm up"></i>Golden cross</span><span><i class="cxm dn"></i>Death cross</span></div>':'')+'<div class="chart" id="sr-chart"></div><p class="sub" style="margin:6px 0 0">Daily closing prices since '+fdate(Sx.d[0])+'.</p>'+crossSection(Sx,c,uf)}else chartBody='<h3>Price chart</h3>'+wait(D.s,'Loading the history…');
   h+='<section class="card">'+chartBody+'</section>';
   // análise
   if(Sx&&Sx.c.length>5){var A=analyse(Sx,a);var lastp=Sx.c[Sx.c.length-1];
@@ -4741,6 +4822,7 @@ function renderAsset(){var box=$('sr-asset');if(!box)return;var a=sr.a;if(!a){bo
   if(a.t==='etf'){var e=D.e;if(e&&e.ok){var E=e.data;h+=sec('About this ETF','<dl class="kv">'+(E.er!=null?'<div><dt>Annual costs (TER)</dt><dd>'+upct(E.er,2)+'</dd></div>':'')+(E.na?'<div><dt>Assets under management</dt><dd>'+big(E.na,'USD')+'</dd></div>':'')+(E.dy!=null?'<div><dt>Dividend yield</dt><dd>'+upct(E.dy)+'</dd></div>':'')+(E.to!=null?'<div><dt>Portfolio turnover</dt><dd>'+upct(E.to,0)+'</dd></div>':'')+(E.inc?'<div><dt>Launch date</dt><dd>'+fdate(E.inc)+'</dd></div>':'')+(E.lev?'<div><dt>Leveraged</dt><dd>'+(E.lev==='YES'?'Yes':'No')+'</dd></div>':'')+'</dl>'+(E.sec.length?'<div class="grid2" style="margin-top:16px"><div><b style="font-size:14px">Sectors</b><div class="alloc">'+E.sec.slice(0,11).map(function(s){return '<div class="al"><span class="k" style="font-family:var(--f-body);font-weight:600" title="'+esc(secPT(s.n))+'">'+esc(secPT(s.n))+'</span><span class="tr"><i style="width:'+(s.w/E.sec[0].w*100).toFixed(1)+'%"></i></span><span class="p">'+upct(s.w,1)+'</span></div>'}).join('')+'</div></div><div><b style="font-size:14px">Top 10 holdings</b><div class="tbl-wrap"><table class="tbl"><tbody>'+E.hold.map(function(x){return '<tr><td><b class="mono">'+esc(x.s)+'</b> <span class="sub">'+esc(x.n==='n/a'?'':x.n)+'</span></td><td>'+upct(x.w,2)+'</td></tr>'}).join('')+'</tbody></table></div></div></div>':'')+'<p class="note">Data from Alpha Vantage.</p>')}else h+=sec('About this ETF',wait(e,'Loading the ETF profile…'))}
   // fundamentais
   if(a.t==='stock'||(a.t==='etf'&&D.st&&D.st.ok)){var st=D.st;if(st&&st.ok)h+=statsSection(st.data,c);else if(st&&st.kind!=='plan')h+=sec('Company metrics',wait(st));else if(!st)h+=sec('Company metrics',wait(null,'Loading metrics…'));else h+=sec('Company metrics','<p class="note">Financial metrics (price/earnings ratio, margins, earnings per share…) are only available on a paid Twelve Data plan. Try "Explain this asset to me" for a summary.</p>')}
+  if(a.t==='stock')h+=ivSection(a,D,price!=null?price*uf:null,c);
   if(a.t==='stock'){var pr=D.p;if(pr&&pr.ok)h+=profSection(pr.data);else if(pr&&pr.kind==='plan')h+=sec('Company profile','<p class="note">The company profile is only available on a paid Twelve Data plan.</p>');else if(pr)h+=sec('Company profile',wait(pr))}
   if(a.t==='crypto')h+=sec('What you need to know','<p class="note" style="margin-top:6px">Cryptocurrencies trade 24 hours a day, every day, and don’t pay dividends. They tend to be far more volatile than shares, so the price can rise or fall a lot in a short time.</p>');
   if(a.t==='fx')h+=sec('How to read a currency pair','<p class="note" style="margin-top:6px">'+esc(a.s)+' shows how many units of '+esc(a.s.split('/')[1])+' one unit of '+esc(a.s.split('/')[0])+' is worth. If the value rises, the first currency is gaining strength against the second.</p>');
@@ -4763,8 +4845,9 @@ function statsSection(s,c){var v=s.valuations_metrics||{},f=s.financials||{},inc
 function profSection(p){var rows=[['Sector',secPT(p.sector)],['Industrials',p.industry],['Country',p.country],['Employees',p.employees?fnum(+p.employees,0):''],['Chief executive',p.CEO],['Website',p.website]].filter(function(x){return x[1]});return sec('Company profile','<dl class="kv">'+rows.map(function(x){return '<div><dt>'+x[0]+'</dt><dd style="font-family:var(--f-body)">'+(x[0]==='Website'&&/^https?:\/\//.test(x[1])?'<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[1].replace(/^https?:\/\/(www\.)?/,''))+'</a>':esc(x[1]))+'</dd></div>'}).join('')+'</dl>'+(p.description?'<details class="gl"><summary>Descrição original da empresa (em inglês)</summary><p class="note">'+esc(p.description)+'</p></details>':''))}
 function drawSrChart(Sx,c,uf,dp){var M=function(v){return money(v,c,dp==null?undefined:dp)};var el=$('sr-chart');if(!el)return;var n=Sx.d.length,from=addDays(Sx.d[n-1],-RANGE_D[sr.range]),i0=Math.max(0,idxOn(Sx,from));var D=Sx.d.slice(i0),V=Sx.c.slice(i0).map(function(v){return v*uf});var series=[{name:'Price',vals:V,color:'var(--accent)',area:true,w:2}];
   if(sr.ma){var m50=maSeries(Sx.c,50).slice(i0).map(function(v){return v==null?null:v*uf}),m200=maSeries(Sx.c,200).slice(i0).map(function(v){return v==null?null:v*uf});series.push({name:'50-day average',vals:m50,color:'var(--flat)',w:1.6});series.push({name:'200-day average',vals:m200,color:'var(--muted)',dash:true,w:1.6})}
+  var CXd=maCrosses(Sx.c),mk=sr.ma?CXd.list.filter(function(k){return k.i>=i0}).map(function(k){return {i:k.i-i0,v:CXd.m50[k.i]*uf,type:k.type}}):null;
   var perf=$('sr-perf');if(perf&&V.length>1){var r=V[V.length-1]/V[0]-1;perf.innerHTML='In this period: <b class="mono '+cls(r)+'">'+pct(r)+'</b> (from '+esc(M(V[0]))+' to '+esc(M(V[V.length-1]))+')'}
-  lineChart(el,{dates:D,label:'Price of '+sr.a.s,series:series,fmtY:function(v){var a=Math.abs(v);return fnum(v,dp!=null?dp:a>=1000?0:a>=10?1:a>=1?2:4)},tip:function(i){var s=fdate(D[i])+'<br>Price: <b>'+esc(M(V[i]))+'</b>';if(sr.ma){if(series[1].vals[i]!=null)s+='<br>50-day avg: '+esc(M(series[1].vals[i]));if(series[2].vals[i]!=null)s+='<br>200-day avg: '+esc(M(series[2].vals[i]))}return s}})}
+  lineChart(el,{marks:mk,dates:D,label:'Price of '+sr.a.s,series:series,fmtY:function(v){var a=Math.abs(v);return fnum(v,dp!=null?dp:a>=1000?0:a>=10?1:a>=1?2:4)},tip:function(i){var s=fdate(D[i])+'<br>Price: <b>'+esc(M(V[i]))+'</b>';if(sr.ma){if(series[1].vals[i]!=null)s+='<br>50-day avg: '+esc(M(series[1].vals[i]));if(series[2].vals[i]!=null)s+='<br>200-day avg: '+esc(M(series[2].vals[i]))}if(mk)mk.forEach(function(k){if(Math.abs(k.i-i)<=1)s+='<br><b class="'+(k.type==='golden'?'t-up':'t-down')+'">'+crossName(k.type)+'</b>'});return s}})}
 
 /* ================= Explicação com o Claude ================= */
 var sampleOK=null,xCtrl=null;
@@ -5140,6 +5223,7 @@ function drawLine(el){var cfg=el._cfg;if(!cfg)return;var W=Math.max(280,el.clien
   cfg.series.forEach(function(se,si){var d='',open=false,area='',first=-1,lastI=-1;se.vals.forEach(function(v,i){if(v==null||!isFinite(v)){open=false;return}var p=X(i).toFixed(1)+','+Y(v).toFixed(1);d+=(open?'L':'M')+p;open=true;if(first<0)first=i;lastI=i});
     if(se.area&&first>=0){var base=(pt+ih).toFixed(1);area='<path d="'+d+'L'+X(lastI).toFixed(1)+','+base+'L'+X(first).toFixed(1)+','+base+'Z" fill="'+se.color+'" opacity=".09"/>'}
     s+=area+'<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="'+(se.w||2)+'" stroke-linejoin="round" stroke-linecap="round"'+(se.dash?' stroke-dasharray="5 4"':'')+'/>'});
+  if(cfg.marks)cfg.marks.forEach(function(m){if(m.i<0||m.i>=n||m.v==null||!isFinite(m.v))return;var x=X(m.i),y=Y(m.v),up=m.type==='golden',col=up?'var(--up)':'var(--down)',xs=x.toFixed(1),ys=y.toFixed(1);s+='<line x1="'+xs+'" x2="'+xs+'" y1="'+pt+'" y2="'+(pt+ih)+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="2 3" opacity=".55"/><circle cx="'+xs+'" cy="'+ys+'" r="7.5" fill="'+col+'" stroke="var(--surface)" stroke-width="2"/><path d="'+(up?'M'+(x-3.6)+' '+(y+2.2)+'L'+(x+3.6)+' '+(y+2.2)+'L'+x+' '+(y-3.4)+'Z':'M'+(x-3.6)+' '+(y-2.2)+'L'+(x+3.6)+' '+(y-2.2)+'L'+x+' '+(y+3.4)+'Z')+'" fill="#fff"/>'});
   s+='<g class="hov" style="display:none"><line y1="'+pt+'" y2="'+(pt+ih)+'" stroke="var(--muted)" stroke-width="1"/>'+cfg.series.map(function(se){return '<circle r="4.5" fill="'+se.color+'" stroke="var(--surface)" stroke-width="2"/>'}).join('')+'</g>';
   s+='<rect x="'+pl+'" y="0" width="'+iw+'" height="'+H+'" fill="transparent" class="hit"/></svg><div class="tip" hidden></div>';
   el.innerHTML=s;var svg=el.querySelector('svg'),g=svg.querySelector('.hov'),ln=g.querySelector('line'),cs=g.querySelectorAll('circle'),tip=el.querySelector('.tip');
@@ -5286,12 +5370,92 @@ function analyse(Sx,a){var n=Sx.c.length,last=Sx.c[n-1],lastD=Sx.d[n-1],o={};o.r
   function ma(k){if(n<k)return null;var s=0;for(var i=n-k;i<n;i++)s+=Sx.c[i];return s/k}o.ma50=ma(50);o.ma200=ma(200);
   var hi=-Infinity,lo=Infinity;for(var j=Math.max(0,idxOn(Sx,from));j<n;j++){if(Sx.h[j]>hi)hi=Sx.h[j];if(Sx.l[j]<lo)lo=Sx.l[j]}o.hi=hi;o.lo=lo;o.first=Sx.d[0];return o}
 function maSeries(c,k){var out=[],s=0;for(var i=0;i<c.length;i++){s+=c[i];if(i>=k)s-=c[i-k];out.push(i>=k-1?s/k:null)}return out}
+/* ================= Cruz dourada e cruz da morte ================= */
+function maCrosses(c){var a=maSeries(c,50),b=maSeries(c,200),out=[],prev=null;for(var i=0;i<c.length;i++){if(a[i]==null||b[i]==null)continue;var s=a[i]>b[i]?1:a[i]<b[i]?-1:0;if(s===0)continue;if(prev!=null&&s!==prev)out.push({i:i,type:s>0?'golden':'death'});prev=s}return {list:out,state:prev,m50:a,m200:b}}
+function crossName(t){return t==='golden'?'Cruz dourada':'Cruz da morte'}
+function crossSection(Sx,c,uf){var n=Sx.c.length;
+  var head='<div class="cx-box"><div class="cx-top"><h4>Cruz dourada e cruz da morte</h4>';
+  if(n<210)return head+'</div><p class="note">Ainda não há histórico suficiente: são precisos mais de 200 dias de preços para calcular a média de 200 dias.</p></div>';
+  var X=maCrosses(Sx.c),L=X.list,last=L[L.length-1],m50=X.m50[n-1],m200=X.m200[n-1],gap=m200?m50/m200-1:null,up=X.state>0;
+  var h=head+(sr.ma?'':'<button type="button" class="btn sm" data-cross-show>Ver no gráfico</button>')+'</div>';
+  h+='<div class="cx-state '+(up?'up':'dn')+'"><span class="cx-ic" aria-hidden="true">'+(up?'▲':'▼')+'</span><div><b>'+(up?'Média de 50 dias acima da de 200':'Média de 50 dias abaixo da de 200')+'</b><span>'+(up?'O preço tem estado a subir em relação aos últimos meses: sinal de tendência de alta.':'O preço tem estado a cair em relação aos últimos meses: sinal de tendência de baixa.')+(gap!=null?' Diferença entre as duas médias: <b class="mono">'+pct(gap,1)+'</b>.':'')+'</span></div></div>';
+  if(last){var pThen=Sx.c[last.i],since=Sx.c[n-1]/pThen-1;
+    h+='<dl class="kv" style="margin-top:12px"><div><dt>Último cruzamento</dt><dd><span class="cx-tag '+last.type+'">'+crossName(last.type)+'</span> <span class="sub">'+fdate(Sx.d[last.i])+'</span></dd></div><div><dt>Preço nesse dia</dt><dd>'+esc(money(pThen*uf,c))+'</dd></div><div><dt>Variação desde então</dt><dd class="'+cls(since)+'">'+pct(since)+'</dd></div></dl>';
+    var rows=L.slice(-6).reverse().map(function(k){var d=Sx.d[k.i],p=Sx.c[k.i],t=addDays(d,91),j=idxOn(Sx,t),after=(t<=Sx.d[n-1]&&j>k.i)?Sx.c[j]/p-1:null;
+      return '<tr><td>'+fdate(d)+'</td><td><span class="cx-tag '+k.type+'">'+crossName(k.type)+'</span></td><td>'+esc(money(p*uf,c))+'</td><td class="'+(after==null?'':cls(after))+'">'+(after==null?'<span class="sub">ainda não</span>':pct(after,1))+'</td></tr>'}).join('');
+    h+='<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Cruzamento</th><th>Preço</th><th>3 meses depois</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="note">Cruzamentos encontrados desde '+fdate(Sx.d[199])+'. A coluna da direita mostra o que o preço fez a seguir, para veres se o sinal resultou.</p>'}
+  else h+='<p class="note" style="margin-top:10px">Não houve cruzamentos desde '+fdate(Sx.d[199])+'.</p>';
+  h+='<details class="gl"><summary>Como se usam estes sinais?</summary><dl><dt>Cruz dourada</dt><dd>Acontece quando a média de 50 dias passa para cima da média de 200 dias. Muitos investidores leem-na como o início de uma tendência de alta.</dd><dt>Cruz da morte</dt><dd>Acontece quando a média de 50 dias passa para baixo da média de 200 dias. Costuma ser lida como sinal de tendência de baixa.</dd><dt>Cuidados</dt><dd>Como as médias usam preços passados, o sinal chega sempre atrasado e, em mercados sem direção, aparecem muitos sinais falsos. Usa-os como mais uma peça da tua análise, nunca sozinhos.</dd></dl></details></div>';
+  return h}
+
+/* ================= Valor intrínseco ================= */
+function ivNum(v){if(v==null||v==='')return null;var x=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null}
+function ivState(a){if(!sr.iv||sr.iv.s!==a.s)sr.iv={s:a.s,base:'fcf',eps:'',fcf:'',g:'8',n:'10',gt:'2,5',r:'9',aaa:'5',mos:'25',ed:{},st:'',src:'',hint:'',tdDone:false,avDone:false};return sr.iv}
+function ivSet(I,k,v,dec){if(v==null||!isFinite(v)||I.ed[k])return;I[k]=String(+v.toFixed(dec==null?2:dec)).replace('.',',')}
+function ivFromTD(I,st){if(I.tdDone||!st)return;I.tdDone=true;var f=st.financials||{},inc=f.income_statement||{},cf=f.cash_flow||{},ss=st.stock_statistics||{};
+  var eps=num(inc.diluted_eps_ttm),sh=num(ss.shares_outstanding),fcf=num(cf.levered_free_cash_flow_ttm);
+  if(eps!=null){ivSet(I,'eps',eps);I.src='Twelve Data'}if(fcf!=null&&sh>0){ivSet(I,'fcf',fcf/sh);I.src='Twelve Data'}}
+function ivLoad(a){var I=ivState(a);if(!isUS(a)){I.st='Os dados automáticos só existem para empresas dos EUA. Escreve os valores à mão (estão no relatório e contas da empresa).';ivPaint(a);return}
+  I.st='A carregar os dados da empresa…';ivPaint(a);
+  call(AV,'OVERVIEW',{symbol:a.s},864e5,function(d){var eps=num(d.EPS),sh=num(d.SharesOutstanding);if(eps==null&&!sh)throw 0;return {eps:eps,sh:sh,bv:num(d.BookValue),tgt:num(d.AnalystTargetPrice)}}).then(function(o){
+    if(!sr.iv||sr.iv.s!==a.s)return;if(!o.ok){I.st=errText(o);ivPaint(a);return}var O=o.data;if(O.eps!=null)ivSet(I,'eps',O.eps);I.tgt=O.tgt;I.bv=O.bv;
+    return call(AV,'CASH_FLOW',{symbol:a.s},864e5,function(d){var R=(d&&d.annualReports)||[];return R.slice(0,6).map(function(x){var ocf=num(x.operatingCashflow),cap=num(x.capitalExpenditures);return {y:String(x.fiscalDateEnding||'').slice(0,4),fcf:ocf==null?null:ocf-Math.abs(cap||0)}}).filter(function(x){return x.fcf!=null})}).then(function(r){
+      if(!sr.iv||sr.iv.s!==a.s)return;I.avDone=true;I.src='Alpha Vantage';
+      if(r.ok&&r.data.length&&O.sh>0){var R=r.data;ivSet(I,'fcf',R[0].fcf/O.sh);I.hist=R.slice().reverse();
+        var k=R.length-1;if(k>=3&&R[0].fcf>0&&R[k].fcf>0){var cagr=Math.pow(R[0].fcf/R[k].fcf,1/k)-1;I.hint='Nos últimos '+k+' anos, o fluxo de caixa livre cresceu em média '+pct(cagr,1)+' por ano.';if(!I.ed.g)ivSet(I,'g',Math.max(0,Math.min(15,cagr*100)),1)}}
+      I.st='';ivPaint(a)})}).catch(function(){I.st='Não foi possível carregar os dados. Tenta daqui a pouco.';ivPaint(a)})}
+function ivDCF(B,g,n,gt,r){if(!(B>0)||!(r>gt)||n<1)return null;var v=0,cf=B;for(var t=1;t<=n;t++){cf*=1+g;v+=cf/Math.pow(1+r,t)}return v+cf*(1+gt)/(r-gt)/Math.pow(1+r,n)}
+function ivGraham(eps,g,aaa){if(!(eps>0)||!(aaa>0))return null;return eps*(8.5+2*Math.min(g*100,20))*4.4/(aaa*100)}
+function ivCalc(I){var B=ivNum(I.base==='fcf'?I.fcf:I.eps),eps=ivNum(I.eps),g=(ivNum(I.g)||0)/100,n=Math.round(ivNum(I.n)||10),gt=(ivNum(I.gt)||0)/100,r=(ivNum(I.r)||0)/100,aaa=(ivNum(I.aaa)||0)/100,mos=Math.max(0,Math.min(90,ivNum(I.mos)||0))/100;
+  n=Math.max(1,Math.min(20,n));return {B:B,g:g,n:n,gt:gt,r:r,dcf:ivDCF(B,g,n,gt,r),gr:ivGraham(eps,g,aaa),mos:mos,eps:eps}}
+function ivOut(a,price,c){var I=ivState(a),R=ivCalc(I),M=function(v){return money(v,c)};var vals=[R.dcf,R.gr].filter(function(v){return v!=null&&isFinite(v)}),avg=vals.length?vals.reduce(function(s,v){return s+v},0)/vals.length:null;
+  var why='';if(R.B==null)why='Preenche o valor de base para calcular.';else if(R.B<=0)why='Com lucros ou fluxo de caixa negativos estes métodos não funcionam: a empresa ainda não gera dinheiro suficiente para ser avaliada assim.';else if(R.r<=R.gt)why='A taxa de desconto tem de ser maior do que o crescimento de longo prazo.';
+  var h='<div class="iv-res"><div class="iv-card"><span class="n">Fluxos de caixa descontados</span><span class="v">'+(R.dcf!=null?esc(M(R.dcf)):'—')+'</span><span class="sub">'+(I.base==='fcf'?'com base no fluxo de caixa livre':'com base no lucro por ação')+'</span></div>'+
+    '<div class="iv-card"><span class="n">Fórmula de Graham</span><span class="v">'+(R.gr!=null?esc(M(R.gr)):'—')+'</span><span class="sub">com base no lucro por ação</span></div>'+
+    '<div class="iv-card main"><span class="n">Valor intrínseco estimado</span><span class="v">'+(avg!=null?esc(M(avg)):'—')+'</span><span class="sub">'+(vals.length>1?'média dos dois métodos':vals.length?'só um método disponível':'')+'</span></div></div>';
+  if(why)h+='<p class="note iv-why">'+why+'</p>';
+  if(avg!=null&&price!=null){var diff=price/avg-1,buy=avg*(1-R.mos),st=price<=buy?'up':price<=avg*1.1?'mid':'dn';
+    var txt=st==='up'?'O preço está abaixo do valor estimado, mesmo com a tua margem de segurança.':st==='mid'?'O preço está perto do valor estimado.':'O preço está acima do valor estimado.';
+    h+='<div class="iv-verdict '+st+'"><b>'+txt+'</b><span>Preço atual: <b class="mono">'+esc(M(price))+'</b> ('+upct(Math.abs(diff),1)+(diff<0?' abaixo':' acima')+'). Preço máximo com margem de segurança de '+fnum(R.mos*100,0)+'%: <b class="mono">'+esc(M(buy))+'</b>.</span></div>'}
+  if(I.tgt)h+='<p class="note">Para comparar: o preço-alvo médio dos analistas é '+esc(M(I.tgt))+'.</p>';
+  if(R.B>0&&R.r>R.gt){var rs=[R.r-0.01,R.r,R.r+0.01],gs=[R.g-0.02,R.g,R.g+0.02];
+    h+='<details class="gl"><summary>E se os pressupostos mudarem?</summary><p class="note">Valor por fluxos de caixa descontados para outras combinações de crescimento e taxa de desconto. Repara como pequenas mudanças alteram muito o resultado.</p><div class="tbl-wrap"><table class="tbl iv-sens"><thead><tr><th>Crescimento ↓ / Desconto →</th>'+rs.map(function(r){return '<th>'+fnum(r*100,1)+'%</th>'}).join('')+'</tr></thead><tbody>'+gs.map(function(g){return '<tr><th>'+fnum(g*100,1)+'%</th>'+rs.map(function(r){var v=ivDCF(R.B,g,R.n,R.gt,r);var on=Math.abs(g-R.g)<1e-9&&Math.abs(r-R.r)<1e-9;return '<td'+(on?' class="on"':'')+'>'+(v!=null?esc(M(v)):'—')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></details>'}
+  return h}
+function ivField(id,lab,val,help,suf){return '<label class="f">'+lab+'<span class="iv-in"><input class="in" id="iv-'+id+'" data-iv="'+id+'" inputmode="decimal" autocomplete="off" value="'+esc(val)+'">'+(suf?'<i>'+suf+'</i>':'')+'</span>'+(help?'<span class="cap">'+help+'</span>':'')+'</label>'}
+function ivSection(a,D,price,c){var I=ivState(a);if(D.st&&D.st.ok)ivFromTD(I,D.st.data);
+  var hist=I.hist&&I.hist.length>1?'<p class="note"><b>Fluxo de caixa livre por ano</b></p>'+vbars(I.hist.map(function(x){return {l:"'"+x.y.slice(2),t:x.y,v:Math.max(0,x.fcf)}}),function(v){return big(v,c)},'Fluxo de caixa livre'):'';
+  var body='<p class="note">O valor intrínseco é uma estimativa do que uma ação vale, com base no dinheiro que a empresa vai gerar no futuro. Compará-lo com o preço ajuda a perceber se a ação parece cara ou barata. O resultado depende muito dos valores que escolheres, por isso experimenta mudá-los.</p>'+
+    '<div class="row iv-load"><button type="button" class="btn" data-iv-load'+(I.avDone?' disabled':'')+'>'+(I.avDone?'✓ Dados da empresa carregados':'Preencher com os dados da empresa')+'</button><span class="sub" id="iv-st" role="status">'+esc(I.st||(I.src?'Dados de '+I.src+'.':''))+'</span></div>'+
+    '<form class="iv-form" id="iv-form" novalidate><div class="seg iv-seg" role="group" aria-label="Valor de base"><button type="button" data-iv-base="fcf" aria-pressed="'+(I.base==='fcf')+'">Fluxo de caixa livre</button><button type="button" data-iv-base="eps" aria-pressed="'+(I.base==='eps')+'">Lucro por ação</button></div><div class="iv-grid">'+
+    ivField('fcf','Fluxo de caixa livre por ação',I.fcf,'Dinheiro que sobra por ação depois dos investimentos, nos últimos 12 meses ou no último ano.',SYM[c]||c)+
+    ivField('eps','Lucro por ação',I.eps,'Lucro dos últimos 12 meses a dividir pelo número de ações.',SYM[c]||c)+
+    ivField('g','Crescimento anual previsto',I.g,I.hint||'Acima de 15% é muito otimista. Na dúvida, sê prudente.','%')+
+    ivField('n','Anos de crescimento',I.n,'Durante quantos anos a empresa cresce a esse ritmo (normalmente 5 a 10).','anos')+
+    ivField('gt','Crescimento depois disso',I.gt,'Para sempre, por isso deve ser baixo, perto da inflação (2% a 3%).','%')+
+    ivField('r','Retorno que exiges (taxa de desconto)',I.r,'O retorno anual que querias ter. Empresas mais arriscadas pedem uma taxa mais alta (8% a 12%).','%')+
+    ivField('aaa','Juro das obrigações AAA',I.aaa,'Usado na fórmula de Graham: o juro das obrigações de empresas mais seguras.','%')+
+    ivField('mos','Margem de segurança',I.mos,'Desconto que exiges sobre o valor estimado para te proteger de erros.','%')+
+    '</div></form><div id="iv-out">'+ivOut(a,price,c)+'</div>'+hist+
+    '<details class="gl"><summary>Como funcionam estes métodos?</summary><dl><dt>Fluxos de caixa descontados</dt><dd>Projeta o dinheiro que a empresa vai gerar nos próximos anos e traz esse dinheiro para valores de hoje, porque 1 euro daqui a 10 anos vale menos do que 1 euro hoje. A taxa de desconto é o retorno que exiges.</dd><dt>Fórmula de Graham</dt><dd>Criada por Benjamin Graham, professor de Warren Buffett: valor = lucro por ação × (8,5 + 2 × crescimento) × 4,4 ÷ juro das obrigações AAA. É simples e serve para uma primeira ideia.</dd><dt>Margem de segurança</dt><dd>Como qualquer estimativa pode estar errada, muitos investidores só compram quando o preço está bem abaixo do valor estimado.</dd></dl></details>'+
+    '<p class="note">Isto é uma ferramenta para aprender e não uma recomendação de compra ou venda. Funciona melhor em empresas estáveis e com lucros; não serve para bancos, empresas com prejuízos ou em grande mudança.</p>';
+  return sec('Calculadora de valor intrínseco',body,'sr-iv')}
+function ivPaint(a){var box=$('sr-iv');if(!box||!sr.a||sr.a.s!==a.s){return}var D=sr.data,q=D.q&&D.q.ok?D.q.data:null,Sx=D.s&&D.s.ok?D.s.data:null,c=curOf(a)||(q&&q.cur)||a.cur,uf=unitF(a);var price=q?q.close*uf:Sx?Sx.c[Sx.c.length-1]*uf:null;
+  var tmp=document.createElement('div');tmp.innerHTML=ivSection(a,D,price,c);box.replaceWith(tmp.firstChild)}
+function ivRefresh(){var a=sr.a;if(!a)return;var D=sr.data,q=D.q&&D.q.ok?D.q.data:null,Sx=D.s&&D.s.ok?D.s.data:null,c=curOf(a)||(q&&q.cur)||a.cur,uf=unitF(a);var price=q?q.close*uf:Sx?Sx.c[Sx.c.length-1]*uf:null;var o=$('iv-out');if(o)o.innerHTML=ivOut(a,price,c)}
+if(!window.__ivBound){window.__ivBound=1;
+  document.addEventListener('input',function(e){var t=e.target;if(!t||!t.getAttribute)return;var k=t.getAttribute('data-iv');if(!k||!sr.a)return;var I=ivState(sr.a);I[k]=t.value;I.ed[k]=1;ivRefresh()});
+  document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;var el;
+    if((el=t.closest('[data-iv-load]'))){if(sr.a)ivLoad(sr.a);return}
+    if((el=t.closest('[data-iv-base]'))){var I=ivState(sr.a);I.base=el.getAttribute('data-iv-base');document.querySelectorAll('[data-iv-base]').forEach(function(b){b.setAttribute('aria-pressed',String(b===el))});ivRefresh();return}
+    if(t.closest('[data-cross-show]')){sr.ma=true;renderAsset();var ch=$('sr-chart');if(ch)ch.scrollIntoView({behavior:'smooth',block:'center'})}});
+  document.addEventListener('submit',function(e){if(e.target&&e.target.id==='iv-form')e.preventDefault()})}
+
 function renderAsset(){var box=$('sr-asset');if(!box)return;var a=sr.a;if(!a){box.innerHTML='';return}var D=sr.data,q=D.q&&D.q.ok?D.q.data:null,Sx=D.s&&D.s.ok?D.s.data:null,c=curOf(a)||(q&&q.cur)||a.cur,uf=unitF(a);
   var price=q?q.close:Sx?Sx.c[Sx.c.length-1]:null,chg=q?q.chg:null,pc=q&&q.pc!=null?q.pc/100:null,pdp=a.t==='fx'?4:(price!=null?autoD(price*uf):2);
   var h='<section class="card"><div class="ahead"><div><div class="row"><span class="badge">'+esc(TYPE_PT[a.t]||'Ativo')+'</span><span class="sub">'+esc([a.s,a.x,a.c].filter(Boolean).join(' · '))+'</span></div><h2 style="margin-top:6px">'+esc((q&&q.name)||a.n)+'</h2></div><div style="text-align:right">'+(price!=null?'<div class="price">'+esc(money(price*uf,c,pdp))+'</div><div class="mono '+cls(chg)+'">'+(chg!=null?(chg>0?'+':'')+fnum(chg*uf,pdp)+' ('+pct(pc)+') hoje':'')+'</div><div class="sub">'+(q?(q.mo?'Mercado aberto':'Mercado fechado')+(q.ts?' · '+new Date(q.ts*1000).toLocaleString('pt-PT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''):'')+'</div>':(D.q?'<p class="note">'+esc(errText(D.q))+'</p>':'<p class="skel">A carregar a cotação…</p>'))+'</div></div>'+
     '<div class="row" style="margin-top:14px"><button class="btn pri" type="button" data-sr-act="addpf">+ Adicionar ao portfólio</button><button class="btn" type="button" data-sr-act="explain" id="sr-xbtn"'+(sampleOK===false?' hidden':'')+'>✦ Explica-me este ativo</button><button class="btn" type="button" data-sr-act="fav" aria-pressed="'+isFav(a)+'">'+(isFav(a)?'★ A seguir':'☆ Seguir')+'</button><button class="btn" type="button" data-sr-act="alert">Criar alerta</button></div><div id="sr-al"></div><div id="sr-x">'+(sr.expl||'')+'</div></section>';
   // gráfico
-  var chartBody;if(Sx){var ranges=['1M','3M','6M','1A','3A','5A'];chartBody='<div class="ch-head"><h3>Gráfico do preço</h3>'+rangeChips(sr.range,ranges,'data-sr-r')+'</div><div class="row" style="margin-top:8px"><label class="sub" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="sr-ma"'+(sr.ma?' checked':'')+'> Mostrar médias móveis de 50 e 200 dias</label></div><div id="sr-perf" class="note"></div>'+(sr.ma?'<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Preço</span><span><i class="sw" style="background:var(--flat)"></i>Média 50 dias</span><span><i class="sw dash"></i>Média 200 dias</span></div>':'')+'<div class="chart" id="sr-chart"></div><p class="sub" style="margin:6px 0 0">Preços de fecho diários desde '+fdate(Sx.d[0])+'.</p>'}else chartBody='<h3>Gráfico do preço</h3>'+wait(D.s,'A carregar o histórico…');
+  var chartBody;if(Sx){var ranges=['1M','3M','6M','1A','3A','5A'];chartBody='<div class="ch-head"><h3>Gráfico do preço</h3>'+rangeChips(sr.range,ranges,'data-sr-r')+'</div><div class="row" style="margin-top:8px"><label class="sub" style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="sr-ma"'+(sr.ma?' checked':'')+'> Mostrar médias móveis de 50 e 200 dias e os cruzamentos</label></div><div id="sr-perf" class="note"></div>'+(sr.ma?'<div class="legend"><span><i class="sw" style="background:var(--accent)"></i>Preço</span><span><i class="sw" style="background:var(--flat)"></i>Média 50 dias</span><span><i class="sw dash"></i>Média 200 dias</span><span><i class="cxm up"></i>Cruz dourada</span><span><i class="cxm dn"></i>Cruz da morte</span></div>':'')+'<div class="chart" id="sr-chart"></div><p class="sub" style="margin:6px 0 0">Preços de fecho diários desde '+fdate(Sx.d[0])+'.</p>'+crossSection(Sx,c,uf)}else chartBody='<h3>Gráfico do preço</h3>'+wait(D.s,'A carregar o histórico…');
   h+='<section class="card">'+chartBody+'</section>';
   // análise
   if(Sx&&Sx.c.length>5){var A=analyse(Sx,a);var lastp=Sx.c[Sx.c.length-1];
@@ -5312,6 +5476,7 @@ function renderAsset(){var box=$('sr-asset');if(!box)return;var a=sr.a;if(!a){bo
   if(a.t==='etf'){var e=D.e;if(e&&e.ok){var E=e.data;h+=sec('Sobre este ETF','<dl class="kv">'+(E.er!=null?'<div><dt>Custos anuais (TER)</dt><dd>'+upct(E.er,2)+'</dd></div>':'')+(E.na?'<div><dt>Dinheiro gerido</dt><dd>'+big(E.na,'USD')+'</dd></div>':'')+(E.dy!=null?'<div><dt>Rendibilidade de dividendos</dt><dd>'+upct(E.dy)+'</dd></div>':'')+(E.to!=null?'<div><dt>Rotação da carteira</dt><dd>'+upct(E.to,0)+'</dd></div>':'')+(E.inc?'<div><dt>Data de criação</dt><dd>'+fdate(E.inc)+'</dd></div>':'')+(E.lev?'<div><dt>Alavancado</dt><dd>'+(E.lev==='YES'?'Sim':'Não')+'</dd></div>':'')+'</dl>'+(E.sec.length?'<div class="grid2" style="margin-top:16px"><div><b style="font-size:14px">Setores</b><div class="alloc">'+E.sec.slice(0,11).map(function(s){return '<div class="al"><span class="k" style="font-family:var(--f-body);font-weight:600" title="'+esc(secPT(s.n))+'">'+esc(secPT(s.n))+'</span><span class="tr"><i style="width:'+(s.w/E.sec[0].w*100).toFixed(1)+'%"></i></span><span class="p">'+upct(s.w,1)+'</span></div>'}).join('')+'</div></div><div><b style="font-size:14px">10 maiores posições</b><div class="tbl-wrap"><table class="tbl"><tbody>'+E.hold.map(function(x){return '<tr><td><b class="mono">'+esc(x.s)+'</b> <span class="sub">'+esc(x.n==='n/a'?'':x.n)+'</span></td><td>'+upct(x.w,2)+'</td></tr>'}).join('')+'</tbody></table></div></div></div>':'')+'<p class="note">Dados do Alpha Vantage.</p>')}else h+=sec('Sobre este ETF',wait(e,'A carregar o perfil do ETF…'))}
   // fundamentais
   if(a.t==='stock'||(a.t==='etf'&&D.st&&D.st.ok)){var st=D.st;if(st&&st.ok)h+=statsSection(st.data,c);else if(st&&st.kind!=='plan')h+=sec('Indicadores da empresa',wait(st));else if(!st)h+=sec('Indicadores da empresa',wait(null,'A carregar os indicadores…'));else h+=sec('Indicadores da empresa','<p class="note">Os indicadores financeiros (rácio preço/lucro, margens, lucro por ação…) só estão disponíveis com um plano pago do Twelve Data. Experimenta "Explica-me este ativo" para um resumo.</p>')}
+  if(a.t==='stock')h+=ivSection(a,D,price!=null?price*uf:null,c);
   if(a.t==='stock'){var pr=D.p;if(pr&&pr.ok)h+=profSection(pr.data);else if(pr&&pr.kind==='plan')h+=sec('Perfil da empresa','<p class="note">O perfil da empresa só está disponível com um plano pago do Twelve Data.</p>');else if(pr)h+=sec('Perfil da empresa',wait(pr))}
   if(a.t==='crypto')h+=sec('O que precisas de saber','<p class="note" style="margin-top:6px">As criptomoedas negoceiam 24 horas por dia, todos os dias, e não pagam dividendos. Costumam ter uma volatilidade muito maior do que as ações, por isso o preço pode subir ou cair muito em pouco tempo.</p>');
   if(a.t==='fx')h+=sec('Como ler um par de moedas','<p class="note" style="margin-top:6px">'+esc(a.s)+' mostra quantas unidades de '+esc(a.s.split('/')[1])+' vale uma unidade de '+esc(a.s.split('/')[0])+'. Se o valor sobe, a primeira moeda está a ganhar força face à segunda.</p>');
@@ -5334,8 +5499,9 @@ function statsSection(s,c){var v=s.valuations_metrics||{},f=s.financials||{},inc
 function profSection(p){var rows=[['Setor',secPT(p.sector)],['Indústria',p.industry],['País',p.country],['Trabalhadores',p.employees?fnum(+p.employees,0):''],['Presidente executivo',p.CEO],['Site',p.website]].filter(function(x){return x[1]});return sec('Perfil da empresa','<dl class="kv">'+rows.map(function(x){return '<div><dt>'+x[0]+'</dt><dd style="font-family:var(--f-body)">'+(x[0]==='Site'&&/^https?:\/\//.test(x[1])?'<a href="'+esc(x[1])+'" target="_blank" rel="noopener">'+esc(x[1].replace(/^https?:\/\/(www\.)?/,''))+'</a>':esc(x[1]))+'</dd></div>'}).join('')+'</dl>'+(p.description?'<details class="gl"><summary>Descrição original da empresa (em inglês)</summary><p class="note">'+esc(p.description)+'</p></details>':''))}
 function drawSrChart(Sx,c,uf,dp){var M=function(v){return money(v,c,dp==null?undefined:dp)};var el=$('sr-chart');if(!el)return;var n=Sx.d.length,from=addDays(Sx.d[n-1],-RANGE_D[sr.range]),i0=Math.max(0,idxOn(Sx,from));var D=Sx.d.slice(i0),V=Sx.c.slice(i0).map(function(v){return v*uf});var series=[{name:'Preço',vals:V,color:'var(--accent)',area:true,w:2}];
   if(sr.ma){var m50=maSeries(Sx.c,50).slice(i0).map(function(v){return v==null?null:v*uf}),m200=maSeries(Sx.c,200).slice(i0).map(function(v){return v==null?null:v*uf});series.push({name:'Média 50 dias',vals:m50,color:'var(--flat)',w:1.6});series.push({name:'Média 200 dias',vals:m200,color:'var(--muted)',dash:true,w:1.6})}
+  var CXd=maCrosses(Sx.c),mk=sr.ma?CXd.list.filter(function(k){return k.i>=i0}).map(function(k){return {i:k.i-i0,v:CXd.m50[k.i]*uf,type:k.type}}):null;
   var perf=$('sr-perf');if(perf&&V.length>1){var r=V[V.length-1]/V[0]-1;perf.innerHTML='Neste período: <b class="mono '+cls(r)+'">'+pct(r)+'</b> (de '+esc(M(V[0]))+' para '+esc(M(V[V.length-1]))+')'}
-  lineChart(el,{dates:D,label:'Preço de '+sr.a.s,series:series,fmtY:function(v){var a=Math.abs(v);return fnum(v,dp!=null?dp:a>=1000?0:a>=10?1:a>=1?2:4)},tip:function(i){var s=fdate(D[i])+'<br>Preço: <b>'+esc(M(V[i]))+'</b>';if(sr.ma){if(series[1].vals[i]!=null)s+='<br>Média 50: '+esc(M(series[1].vals[i]));if(series[2].vals[i]!=null)s+='<br>Média 200: '+esc(M(series[2].vals[i]))}return s}})}
+  lineChart(el,{marks:mk,dates:D,label:'Preço de '+sr.a.s,series:series,fmtY:function(v){var a=Math.abs(v);return fnum(v,dp!=null?dp:a>=1000?0:a>=10?1:a>=1?2:4)},tip:function(i){var s=fdate(D[i])+'<br>Preço: <b>'+esc(M(V[i]))+'</b>';if(sr.ma){if(series[1].vals[i]!=null)s+='<br>Média 50: '+esc(M(series[1].vals[i]));if(series[2].vals[i]!=null)s+='<br>Média 200: '+esc(M(series[2].vals[i]))}if(mk)mk.forEach(function(k){if(Math.abs(k.i-i)<=1)s+='<br><b class="'+(k.type==='golden'?'t-up':'t-down')+'">'+crossName(k.type)+'</b>'});return s}})}
 
 /* ================= Explicação com o Claude ================= */
 var sampleOK=null,xCtrl=null;
@@ -6256,4 +6422,43 @@ img,video,canvas{max-width:100%}
   window.daOpenProfile=open;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script>
+<style id="da-analysis-css">
+.cxm{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;position:relative}
+.cxm.up{background:var(--up)}.cxm.dn{background:var(--down)}
+.cxm::after{content:"";position:absolute;left:3px;border:3px solid transparent}
+.cxm.up::after{top:2px;border-bottom:4px solid #fff;border-top:0}.cxm.dn::after{top:4px;border-top:4px solid #fff;border-bottom:0}
+.cx-box{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:10px}
+.cx-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cx-top h4{margin:0;font-size:16px}
+.cx-state{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.cx-state.up{background:color-mix(in srgb,var(--up) 9%,var(--surface));border-color:color-mix(in srgb,var(--up) 30%,var(--line))}
+.cx-state.dn{background:color-mix(in srgb,var(--down) 8%,var(--surface));border-color:color-mix(in srgb,var(--down) 30%,var(--line))}
+.cx-state>div{display:grid;gap:3px;font-size:14px;min-width:0}.cx-state>div>span{color:var(--muted)}
+.cx-ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px}
+.cx-state.up .cx-ic{background:var(--up)}.cx-state.dn .cx-ic{background:var(--down)}
+.cx-tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.cx-tag.golden{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.cx-tag.death{background:color-mix(in srgb,var(--down) 13%,transparent);color:var(--down)}
+.iv-load{align-items:center;gap:10px;margin-top:10px}
+.iv-form{display:grid;gap:14px;margin:14px 0 0}
+.iv-seg{justify-self:start;max-width:100%}
+.iv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.iv-grid label.f{align-content:start}
+.iv-in{position:relative;display:block}
+.iv-in .in{padding-right:52px}
+.iv-in i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--muted);pointer-events:none}
+.iv-grid .cap{font-weight:500;font-size:12.5px;line-height:1.4}
+.iv-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:18px}
+.iv-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px;background:var(--bg)}
+.iv-card .n{font-size:13px;font-weight:600;color:var(--muted)}
+.iv-card .v{font-family:var(--f-mono,ui-monospace,monospace);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.iv-card.main{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.iv-verdict{margin-top:12px;border-radius:14px;padding:12px 14px;display:grid;gap:4px;font-size:14px;border:1px solid var(--line)}
+.iv-verdict span{color:var(--muted)}
+.iv-verdict.up{background:color-mix(in srgb,var(--up) 9%,var(--surface));border-color:color-mix(in srgb,var(--up) 30%,var(--line))}.iv-verdict.up b:first-child{color:var(--up)}
+.iv-verdict.mid{background:color-mix(in srgb,var(--flat) 10%,var(--surface));border-color:color-mix(in srgb,var(--flat) 30%,var(--line))}
+.iv-verdict.dn{background:color-mix(in srgb,var(--down) 8%,var(--surface));border-color:color-mix(in srgb,var(--down) 30%,var(--line))}.iv-verdict.dn b:first-child{color:var(--down)}
+.iv-sens td.on{font-weight:700;background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.iv-why{margin-top:10px}
+</style>
 </body></html>
