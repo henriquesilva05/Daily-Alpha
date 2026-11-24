@@ -6,8 +6,9 @@ Este pacote tem o site completo:
 |---|---|
 | `index.html` | O site (notícias, portfólio, pesquisa, aprender, login) |
 | `api/market.js` | Intermediário de dados de mercado: esconde as chaves e partilha a cache entre leitores |
+| `api/delete-account.js` | Apagar a conta (só a própria pessoa, com sessão iniciada) |
 | `api/explain.js` | "Explica-me este ativo" com IA (só com sessão iniciada, com limite diário) |
-| `supabase/schema.sql` | Tabelas e regras de segurança da base de dados |
+| `supabase/schema.sql` | Tabelas, regras de segurança e o espaço das fotos de perfil |
 | `package.json`, `vercel.json` | Configuração para a Vercel |
 
 ---

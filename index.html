@@ -590,7 +590,7 @@ window.DA_CONFIG={supabaseUrl:'https://mdxcvflzskqetvtprhew.supabase.co',supabas
   sessP.then(function(s){window.__daSessionUser=s?s.user.id:null});
   function initials(n){n=String(n||'?').trim();var p=n.split(/[\s@._-]+/).filter(Boolean);return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase()}
   function avatar(n){var c=['#2563eb','#0b8a4c','#946f00','#d63340','#7c3aed','#0891b2'][Math.abs(String(n).split('').reduce(function(a,ch){return a*31+ch.charCodeAt(0)|0},7))%6];return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" rx="30" fill="'+c+'"/><text x="30" y="38" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">'+initials(n).replace(/[<>&"]/g,'')+'</text></svg>')}
-  var userNS={me:function(){return sessP.then(function(s){if(!s)return {id:null,name:'',avatarUrl:avatar('?'),email:null};var u=s.user,md=u.user_metadata||{},nm=md.full_name||md.name||String(u.email||'').split('@')[0];return {id:u.id,name:nm,avatarUrl:md.avatar_url||avatar(nm),email:u.email||null}})},id:function(){return sessP.then(function(s){return s?s.user.id:null})}};
+  var userNS={me:function(){return sessP.then(function(s){if(!s)return {id:null,name:'',avatarUrl:avatar('?'),email:null};var u=s.user,md=u.user_metadata||{},nm=md.da_name||md.full_name||md.name||String(u.email||'').split('@')[0];return {id:u.id,name:nm,avatarUrl:(md.da_avatar!=null?(md.da_avatar||avatar(nm)):(md.avatar_url||md.picture||avatar(nm))),email:u.email||null}})},id:function(){return sessP.then(function(s){return s?s.user.id:null})}};
   var dbNS={doc:function(path){return {
     onSnapshot:function(next,err){var dead=false;sessP.then(function(s){if(!s)throw new Error('no session');return sb.from('portfolios').select('data').eq('user_id',s.user.id).maybeSingle()}).then(function(r){if(dead)return;if(r.error)throw r.error;var row=r.data;next({exists:!!row,data:function(){return row?row.data:undefined},metadata:{hasPendingWrites:false,fromCache:false}})}).catch(function(e){if(!dead&&err)err({code:'unavailable',message:String(e&&e.message||e)})});return function(){dead=true}},
     set:function(body){return sessP.then(function(s){if(!s)throw new Error('no session');return sb.from('portfolios').upsert({user_id:s.user.id,data:body,updated_at:new Date().toISOString()})}).then(function(r){if(r.error)throw r.error})},
@@ -627,7 +627,7 @@ window.DA_CONFIG={supabaseUrl:'https://mdxcvflzskqetvtprhew.supabase.co',supabas
   sessP.then(function(s){window.__daSessionUser=s?s.user.id:null});
   function initials(n){n=String(n||'?').trim();var p=n.split(/[\s@._-]+/).filter(Boolean);return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase()}
   function avatar(n){var c=['#2563eb','#0b8a4c','#946f00','#d63340','#7c3aed','#0891b2'][Math.abs(String(n).split('').reduce(function(a,ch){return a*31+ch.charCodeAt(0)|0},7))%6];return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" rx="30" fill="'+c+'"/><text x="30" y="38" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">'+initials(n).replace(/[<>&"]/g,'')+'</text></svg>')}
-  var userNS={me:function(){return sessP.then(function(s){if(!s)return {id:null,name:'',avatarUrl:avatar('?'),email:null};var u=s.user,md=u.user_metadata||{},nm=md.full_name||md.name||String(u.email||'').split('@')[0];return {id:u.id,name:nm,avatarUrl:md.avatar_url||avatar(nm),email:u.email||null}})},id:function(){return sessP.then(function(s){return s?s.user.id:null})}};
+  var userNS={me:function(){return sessP.then(function(s){if(!s)return {id:null,name:'',avatarUrl:avatar('?'),email:null};var u=s.user,md=u.user_metadata||{},nm=md.da_name||md.full_name||md.name||String(u.email||'').split('@')[0];return {id:u.id,name:nm,avatarUrl:(md.da_avatar!=null?(md.da_avatar||avatar(nm)):(md.avatar_url||md.picture||avatar(nm))),email:u.email||null}})},id:function(){return sessP.then(function(s){return s?s.user.id:null})}};
   var dbNS={doc:function(path){return {
     onSnapshot:function(next,err){var dead=false;sessP.then(function(s){if(!s)throw new Error('sem sessão');return sb.from('portfolios').select('data').eq('user_id',s.user.id).maybeSingle()}).then(function(r){if(dead)return;if(r.error)throw r.error;var row=r.data;next({exists:!!row,data:function(){return row?row.data:undefined},metadata:{hasPendingWrites:false,fromCache:false}})}).catch(function(e){if(!dead&&err)err({code:'unavailable',message:String(e&&e.message||e)})});return function(){dead=true}},
     set:function(body){return sessP.then(function(s){if(!s)throw new Error('sem sessão');return sb.from('portfolios').upsert({user_id:s.user.id,data:body,updated_at:new Date().toISOString()})}).then(function(r){if(r.error)throw r.error})},
@@ -4794,6 +4794,7 @@ function renderAuth(){var el=$('acct');if(el){el.innerHTML='';if(auth.state==='i
   document.querySelectorAll('.gate-in').forEach(function(x){x.innerHTML=g});
   if(authPw){var pf=document.querySelector('[data-auth-form] [name=pw]');if(pf)pf.value=authPw;authPw='';var nf=document.querySelector('[data-auth-form] [name=nome]');if(nf&&!nf.value)nf.focus({preventScroll:true})}
   ['view-pf','view-sr'].forEach(function(id){var v=$(id);if(!v)return;if(auth.state==='in')v.removeAttribute('data-locked');else v.setAttribute('data-locked','')})}
+window.__daSetAuth=function(n,a){auth.name=n||'';auth.avatar=a||'';renderAuth()};
 function initAuth(){use('user').then(function(u){if(!u)return null;return u.me()}).then(function(me){if(me&&me.id){daRemember();auth.state='in';auth.name=me.name||'';auth.avatar=me.avatarUrl||''}else auth.state='out'},function(){auth.state='out'}).then(function(){renderAuth();if(curTab!=='news')setTab(curTab,false);maybeStartAlerts();renderAlertsBar();markNews()})}
 
 
@@ -5364,6 +5365,7 @@ function renderAuth(){var el=$('acct');if(el){el.innerHTML='';if(auth.state==='i
   document.querySelectorAll('.gate-in').forEach(function(x){x.innerHTML=g});
   if(authPw){var pf=document.querySelector('[data-auth-form] [name=pw]');if(pf)pf.value=authPw;authPw='';var nf=document.querySelector('[data-auth-form] [name=nome]');if(nf&&!nf.value)nf.focus({preventScroll:true})}
   ['view-pf','view-sr'].forEach(function(id){var v=$(id);if(!v)return;if(auth.state==='in')v.removeAttribute('data-locked');else v.setAttribute('data-locked','')})}
+window.__daSetAuth=function(n,a){auth.name=n||'';auth.avatar=a||'';renderAuth()};
 function initAuth(){use('user').then(function(u){if(!u)return null;return u.me()}).then(function(me){if(me&&me.id){daRemember();auth.state='in';auth.name=me.name||'';auth.avatar=me.avatarUrl||''}else auth.state='out'},function(){auth.state='out'}).then(function(){renderAuth();if(curTab!=='news')setTab(curTab,false);maybeStartAlerts();renderAlertsBar();markNews()})}
 
 
@@ -6107,6 +6109,151 @@ img,video,canvas{max-width:100%}
   /* Ligação para a política de privacidade no rodapé (o Google pede-a na página inicial) */
   function privLink(){document.querySelectorAll('footer').forEach(function(f){if(f.querySelector('.da-priv'))return;var a=document.createElement('a');a.href='/privacidade.html';a.className='da-priv';a.textContent=EN?'Privacy policy':'Política de privacidade';f.appendChild(document.createTextNode(' · '));f.appendChild(a)})}
   function init(){langItem();checkGoogle();privLink()}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();</script>
+<style id="da-profile-css">
+.acct-btn{display:inline-flex;align-items:center;gap:8px;min-width:0;border:0;background:none;padding:2px 4px 2px 2px;margin:0;border-radius:999px;font:inherit;color:inherit;cursor:pointer}
+.acct-btn:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.acct-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.da-prof{width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border:1px solid var(--line);border-radius:20px;padding:0;background:var(--surface);color:var(--ink);box-shadow:0 30px 80px -20px rgba(0,0,0,.45)}
+.da-prof::backdrop{background:rgba(6,10,20,.55)}
+.da-prof .dp-in{padding:22px 22px 24px;display:grid;gap:18px}
+.da-prof .dp-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.da-prof h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.da-prof h3{margin:0;font-size:16px}
+.da-prof .dp-x{border:0;background:transparent;color:var(--muted);font-size:26px;line-height:1;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.da-prof .dp-x:hover{background:var(--bg);color:var(--ink)}
+.da-prof .dp-av-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.da-prof .dp-av{width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.da-prof .dp-av-act{display:grid;gap:6px;justify-items:start}
+.da-prof form{display:grid;gap:12px;margin:0}
+.da-prof .in[readonly]{color:var(--muted);cursor:default}
+.da-prof .cap{font-size:12.5px;font-weight:500;color:var(--muted)}
+.da-prof .dp-msg{min-height:1.2em;margin:0;font-size:13.5px}
+.da-prof .dp-msg:empty{display:none}
+.da-prof .dp-msg.ok{color:var(--up,#0b7a46)}
+.da-prof .dp-msg.err{color:var(--down)}
+.da-prof .dp-danger{border:1px solid color-mix(in srgb,var(--down) 35%,var(--line));background:color-mix(in srgb,var(--down) 6%,var(--surface));border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.da-prof .dp-danger p{margin:0;font-size:14px;color:var(--muted)}
+.da-prof .dp-danger-btn{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%,var(--line));justify-self:start}
+.da-prof .dp-danger-btn.go{background:var(--down);border-color:var(--down);color:#fff}
+.da-prof .dp-danger-btn:disabled{opacity:.45;cursor:not-allowed}
+.da-prof .dp-row{display:flex;gap:8px;flex-wrap:wrap}
+.da-prof .dp-confirm{display:grid;gap:10px}
+.da-prof [hidden]{display:none!important}
+.da-prof .dp-busy{opacity:.6;pointer-events:none}
+</style>
+<script id="da-profile-js">(function(){
+  /* Perfil: ver e editar o nome e a foto, e apagar a conta. */
+  var EN=window.DA_LANG==='en';
+  function T(pt,en){return EN?en:pt}
+  var WORD=T('APAGAR','DELETE');
+  function sb(){return window.__sb||null}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function initials(n){n=String(n||'?').trim();var p=n.split(/[\s@._-]+/).filter(Boolean);return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase()}
+  function letters(n){var c=['#2563eb','#0b8a4c','#946f00','#d63340','#7c3aed','#0891b2'][Math.abs(String(n).split('').reduce(function(a,ch){return a*31+ch.charCodeAt(0)|0},7))%6];return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" rx="30" fill="'+c+'"/><text x="30" y="38" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#fff" text-anchor="middle">'+initials(n).replace(/[<>&"]/g,'')+'</text></svg>')}
+  function nameOf(u){var md=u.user_metadata||{};return md.da_name||md.full_name||md.name||String(u.email||'').split('@')[0]}
+  function photoOf(u){var md=u.user_metadata||{},n=nameOf(u);return md.da_avatar!=null?(md.da_avatar||letters(n)):(md.avatar_url||md.picture||letters(n))}
+  function provider(u){var a=u.app_metadata||{};return (a.providers&&a.providers.indexOf('google')>=0)||a.provider==='google'?'google':'email'}
+
+  var dlg=null,user=null;
+  function build(){
+    if(dlg)return dlg;
+    dlg=document.createElement('dialog');dlg.className='da-prof';dlg.id='da-prof';dlg.setAttribute('aria-labelledby','dp-h');
+    dlg.innerHTML='<div class="dp-in">'+
+      '<div class="dp-head"><h2 id="dp-h">'+T('O meu perfil','My profile')+'</h2><button type="button" class="dp-x" data-dp-close aria-label="'+T('Fechar','Close')+'">×</button></div>'+
+      '<div class="dp-av-row"><img class="dp-av" alt="'+T('A tua foto de perfil','Your profile photo')+'"><div class="dp-av-act">'+
+        '<button type="button" class="btn sm" data-dp-photo>'+T('Mudar foto','Change photo')+'</button>'+
+        '<button type="button" class="del" data-dp-rmphoto>'+T('Remover foto','Remove photo')+'</button>'+
+        '<input type="file" id="dp-file" accept="image/jpeg,image/png,image/webp" hidden></div></div>'+
+      '<p class="dp-msg dp-photo-msg" role="status"></p>'+
+      '<form data-dp-form novalidate><label class="f">'+T('Nome','Name')+'<input class="in" id="dp-nome" name="nome" autocomplete="name" maxlength="60" required></label>'+
+        '<label class="f">Email<input class="in" id="dp-email" readonly></label><span class="cap dp-via"></span>'+
+        '<button class="btn pri" type="submit" style="justify-self:start">'+T('Guardar alterações','Save changes')+'</button><p class="dp-msg dp-form-msg" role="status"></p></form>'+
+      '<section class="dp-danger" aria-labelledby="dp-dh"><h3 id="dp-dh">'+T('Apagar conta','Delete account')+'</h3>'+
+        '<p>'+T('Apaga para sempre a tua conta, o teu portfólio, os favoritos, os alertas e a tua foto. Não é possível desfazer.','Permanently deletes your account, portfolio, watchlist, alerts and photo. This can’t be undone.')+'</p>'+
+        '<button type="button" class="btn dp-danger-btn" data-dp-del>'+T('Apagar a minha conta','Delete my account')+'</button>'+
+        '<div class="dp-confirm" hidden><label class="f"><span>'+T('Para confirmar, escreve ','To confirm, type ')+'<b>'+WORD+'</b></span><input class="in" id="dp-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>'+
+          '<div class="dp-row"><button type="button" class="btn dp-danger-btn go" data-dp-del-go disabled>'+T('Apagar definitivamente','Delete permanently')+'</button><button type="button" class="btn" data-dp-del-cancel>'+T('Cancelar','Cancel')+'</button></div>'+
+          '<p class="dp-msg dp-del-msg" role="alert"></p></div></section></div>';
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click',onClick);
+    dlg.addEventListener('submit',onSave);
+    dlg.querySelector('#dp-file').addEventListener('change',onFile);
+    dlg.querySelector('#dp-confirm').addEventListener('input',function(e){dlg.querySelector('[data-dp-del-go]').disabled=e.target.value.trim().toUpperCase()!==WORD});
+    dlg.addEventListener('click',function(e){if(e.target===dlg)close()});
+    return dlg;
+  }
+  function q(s){return dlg.querySelector(s)}
+  function msg(sel,text,kind){var m=q(sel);if(!m)return;m.textContent=text||'';m.className='dp-msg '+sel.slice(1)+(kind?' '+kind:'')}
+  function fill(){q('.dp-av').src=photoOf(user);q('#dp-nome').value=nameOf(user);q('#dp-email').value=user.email||'';
+    q('.dp-via').textContent=provider(user)==='google'?T('Entras com a tua conta Google.','You sign in with your Google account.'):T('Entras com email e palavra-passe.','You sign in with email and password.');
+    var md=user.user_metadata||{};q('[data-dp-rmphoto]').hidden=!(md.da_avatar||(md.da_avatar==null&&(md.avatar_url||md.picture)))}
+  function open(){var c=sb();if(!c)return;build();
+    c.auth.getUser().then(function(r){user=r&&r.data&&r.data.user;if(!user){location.reload();return}
+      fill();msg('.dp-photo-msg');msg('.dp-form-msg');resetDelete();
+      if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');setTimeout(function(){q('#dp-nome').focus({preventScroll:true})},30)})}
+  function close(){if(!dlg)return;if(dlg.close)dlg.close();else dlg.removeAttribute('open')}
+  function resetDelete(){q('.dp-confirm').hidden=true;q('[data-dp-del]').hidden=false;q('#dp-confirm').value='';q('[data-dp-del-go]').disabled=true;msg('.dp-del-msg')}
+
+  /* Atualiza o cabeçalho sem recarregar a página */
+  function refreshHeader(){if(!user)return;try{if(window.__daSetAuth){window.__daSetAuth(nameOf(user),photoOf(user));return}}catch(e){}
+    var im=document.querySelector('#acct .acct img'),nm=document.querySelector('#acct .acct-n');if(im)im.src=photoOf(user);if(nm)nm.textContent=T('Olá, ','Hi, ')+nameOf(user).split(' ')[0]}
+  function saveMeta(data){return sb().auth.updateUser({data:data}).then(function(r){if(r.error)throw r.error;user=r.data.user;fill();refreshHeader()})}
+
+  function onSave(e){e.preventDefault();var n=q('#dp-nome').value.trim().replace(/\s+/g,' ');
+    if(n.length<2){msg('.dp-form-msg',T('Escreve um nome com pelo menos 2 letras.','Enter a name with at least 2 letters.'),'err');q('#dp-nome').focus();return}
+    var b=e.target.querySelector('[type=submit]');b.disabled=true;msg('.dp-form-msg',T('A guardar…','Saving…'));
+    saveMeta({da_name:n}).then(function(){msg('.dp-form-msg',T('Alterações guardadas.','Changes saved.'),'ok')},function(){msg('.dp-form-msg',T('Não foi possível guardar. Verifica a ligação e tenta outra vez.','Couldn’t save. Check your connection and try again.'),'err')}).then(function(){b.disabled=false})}
+
+  /* Foto: corta ao centro em quadrado, reduz para 256 px e envia em JPEG (fica com menos de 100 KB) */
+  function toSquareJpeg(file){return new Promise(function(res,rej){var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){var s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');c.width=c.height=256;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,256,256);
+      x.drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,256,256);URL.revokeObjectURL(url);c.toBlob(function(b){b?res(b):rej(new Error('blob'))},'image/jpeg',.86)};
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('img'))};img.src=url})}
+  function onFile(e){var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)){msg('.dp-photo-msg',T('Escolhe uma imagem JPG, PNG ou WebP.','Choose a JPG, PNG or WebP image.'),'err');return}
+    if(f.size>15*1024*1024){msg('.dp-photo-msg',T('A imagem é demasiado grande. Escolhe uma com menos de 15 MB.','That image is too large. Choose one under 15 MB.'),'err');return}
+    var row=q('.dp-av-row');row.classList.add('dp-busy');msg('.dp-photo-msg',T('A enviar a foto…','Uploading photo…'));
+    var path=user.id+'/avatar.jpg',c=sb();
+    toSquareJpeg(f).then(function(blob){return c.storage.from('avatars').upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'3600'})})
+      .then(function(r){if(r.error)throw r.error;var pub=c.storage.from('avatars').getPublicUrl(path).data.publicUrl+'?v='+Date.now();return saveMeta({da_avatar:pub})})
+      .then(function(){msg('.dp-photo-msg',T('Foto atualizada.','Photo updated.'),'ok')},function(){msg('.dp-photo-msg',T('Não foi possível enviar a foto. Tenta outra vez.','Couldn’t upload the photo. Try again.'),'err')})
+      .then(function(){row.classList.remove('dp-busy')})}
+  function removePhoto(){var row=q('.dp-av-row');row.classList.add('dp-busy');msg('.dp-photo-msg',T('A remover…','Removing…'));
+    sb().storage.from('avatars').remove([user.id+'/avatar.jpg']).catch(function(){}).then(function(){return saveMeta({da_avatar:''})})
+      .then(function(){msg('.dp-photo-msg',T('Foto removida.','Photo removed.'),'ok')},function(){msg('.dp-photo-msg',T('Não foi possível remover a foto.','Couldn’t remove the photo.'),'err')})
+      .then(function(){row.classList.remove('dp-busy')})}
+
+  function deleteAccount(){var go=q('[data-dp-del-go]'),cancel=q('[data-dp-del-cancel]');go.disabled=true;cancel.disabled=true;msg('.dp-del-msg',T('A apagar a tua conta…','Deleting your account…'));
+    sb().auth.getSession().then(function(r){var s=r&&r.data&&r.data.session;if(!s)throw {code:401};
+      return fetch('/api/delete-account',{method:'POST',headers:{Authorization:'Bearer '+s.access_token}})})
+    .then(function(r){if(!r.ok)throw {code:r.status};
+      try{window.posthog&&window.posthog.reset&&window.posthog.reset()}catch(e){}
+      try{localStorage.removeItem('da-conta')}catch(e){}
+      return sb().auth.signOut({scope:'local'}).catch(function(){})})
+    .then(function(){q('.dp-in').innerHTML='<div class="dp-head"><h2>'+T('Conta apagada','Account deleted')+'</h2></div><p>'+T('A tua conta e todos os teus dados foram apagados. Obrigado por teres usado o Daily Alpha.','Your account and all your data have been deleted. Thanks for using Daily Alpha.')+'</p><button type="button" class="btn pri" data-dp-home style="justify-self:start">'+T('Voltar ao início','Back to home')+'</button>';
+      setTimeout(function(){location.href='/'},6000)})
+    .catch(function(e){go.disabled=false;cancel.disabled=false;
+      msg('.dp-del-msg',e&&e.code===401?T('A tua sessão expirou. Sai, volta a entrar e tenta outra vez.','Your session has expired. Sign out, sign back in and try again.'):T('Não foi possível apagar a conta agora. Tenta daqui a pouco ou escreve para dailyalpha.app@gmail.com.','Couldn’t delete your account right now. Try again shortly or email dailyalpha.app@gmail.com.'),'err')})}
+
+  function onClick(e){var t=e.target;if(!t.closest)return;
+    if(t.closest('[data-dp-close]'))close();
+    else if(t.closest('[data-dp-photo]'))q('#dp-file').click();
+    else if(t.closest('[data-dp-rmphoto]'))removePhoto();
+    else if(t.closest('[data-dp-del]')){q('[data-dp-del]').hidden=true;q('.dp-confirm').hidden=false;q('#dp-confirm').focus()}
+    else if(t.closest('[data-dp-del-cancel]'))resetDelete();
+    else if(t.closest('[data-dp-del-go]'))deleteAccount();
+    else if(t.closest('[data-dp-home]'))location.href='/'}
+
+  /* Torna a foto e o nome no cabeçalho num botão que abre o perfil */
+  function wire(){var box=document.getElementById('acct');if(!box)return;var a=box.querySelector('.acct');if(!a||a.querySelector('.acct-btn'))return;
+    var b=document.createElement('button');b.type='button';b.className='acct-btn';b.setAttribute('data-dp-open','');b.title=T('O meu perfil','My profile');b.setAttribute('aria-label',T('Abrir o meu perfil','Open my profile'));
+    var im=a.querySelector('img'),nm=a.querySelector('.acct-n');if(im)b.appendChild(im);if(nm)b.appendChild(nm);if(!im&&!nm)b.textContent=T('Perfil','Profile');a.insertBefore(b,a.firstChild)}
+  document.addEventListener('click',function(e){var t=e.target;if(t&&t.closest&&t.closest('[data-dp-open]')){e.preventDefault();open()}});
+  function init(){wire();var box=document.getElementById('acct');if(box)new MutationObserver(wire).observe(box,{childList:true,subtree:true});
+    if(location.hash==='#perfil'||location.hash==='#profile'){var tries=0,iv=setInterval(function(){tries++;if(document.querySelector('#acct [data-dp-open]')){clearInterval(iv);open()}else if(tries>40)clearInterval(iv)},150)}}
+  window.daOpenProfile=open;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();</script>
 </body></html>
