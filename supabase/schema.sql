@@ -40,3 +40,22 @@ end $$;
 revoke all on function public.bump_ai_usage(uuid, int) from public, anon, authenticated;
 grant execute on function public.bump_ai_usage(uuid, int) to service_role;
 grant select, insert, update, delete on public.ai_usage to service_role;
+
+-- 3. Fotos de perfil (bucket "avatars"): cada pessoa só mexe na sua pasta (avatars/<id>/...)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 1048576, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Ver a própria foto" on storage.objects;
+drop policy if exists "Enviar a própria foto" on storage.objects;
+drop policy if exists "Trocar a própria foto" on storage.objects;
+drop policy if exists "Apagar a própria foto" on storage.objects;
+create policy "Ver a própria foto" on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Enviar a própria foto" on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Trocar a própria foto" on storage.objects for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "Apagar a própria foto" on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);

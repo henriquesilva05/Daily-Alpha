@@ -6,9 +6,8 @@ Este pacote tem o site completo:
 |---|---|
 | `index.html` | O site (notícias, portfólio, pesquisa, aprender, login) |
 | `api/market.js` | Intermediário de dados de mercado: esconde as chaves e partilha a cache entre leitores |
-| `api/delete-account.js` | Apagar a conta (só a própria pessoa, com sessão iniciada) |
 | `api/explain.js` | "Explica-me este ativo" com IA (só com sessão iniciada, com limite diário) |
-| `supabase/schema.sql` | Tabelas, regras de segurança e o espaço das fotos de perfil |
+| `supabase/schema.sql` | Tabelas e regras de segurança da base de dados |
 | `package.json`, `vercel.json` | Configuração para a Vercel |
 
 ---
@@ -65,3 +64,19 @@ Se algo falhar, manda uma captura de ecrã ao Claude.
 ---
 
 **Nunca** escrevas as chaves secretas (`sb_secret_...`, Twelve Data, Alpha Vantage, Anthropic) no código, no GitHub ou numa conversa: ficam só nas Environment Variables da Vercel.
+
+---
+
+## Atualização de dezembro de 2026: páginas de notícias e glossário
+
+| Ficheiro | O que mudou |
+|---|---|
+| `index.html` | Nova página de início (capa), separadores Simuladores e Aprender, intrinsic value com 6 métodos, guia de primeiros passos, termos técnicos em inglês, versão inglesa igual à portuguesa, modo histórias melhorado |
+| `api/paginas.py` | **Novo.** Cria as páginas de cada dia (`/noticias/2026-12-03/`), o arquivo (`/noticias/`), o glossário (`/glossario/...`), as mesmas páginas em inglês (`/en/news/...`, `/en/glossary/...`) e o mapa do site `sitemap-noticias.xml` |
+| `api/explain.js` | O "Explica-me" passa a usar os termos técnicos em inglês, explicados em português |
+| `vercel.json` | Liga os endereços `/noticias`, `/glossario`, `/en/news` e `/en/glossary` à função `api/paginas.py` |
+| `robots.txt` | Indica ao Google o novo mapa do site |
+
+As páginas são geradas automaticamente a partir das notícias que a tarefa diária guarda no Supabase: não precisas de carregar nada no GitHub todos os dias. Usa as variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY`, que já estão na Vercel.
+
+Depois de publicar, no Google Search Console → **Sitemaps**, acrescenta `sitemap-noticias.xml`.

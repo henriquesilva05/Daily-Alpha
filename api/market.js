@@ -5,7 +5,9 @@ const AV = 'https://www.alphavantage.co/query';
 const TTL = {
   search_symbol: 86400, get_quote: 120, get_time_series: 21600,
   get_dividends: 86400, get_statistics: 86400, get_company_info: 604800,
-  DIVIDENDS: 86400, ETF_PROFILE: 86400
+  DIVIDENDS: 86400, ETF_PROFILE: 86400,
+  // Dados fundamentais para a calculadora de valor intrínseco
+  OVERVIEW: 86400, CASH_FLOW: 86400
 };
 const SAFE = /^[A-Za-z0-9.\/\-: &]{1,40}$/;
 

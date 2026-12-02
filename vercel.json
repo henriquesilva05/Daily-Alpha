@@ -1,8 +1,87 @@
 {
   "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
-    ] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/noticias",
+      "destination": "/api/paginas?p=noticias"
+    },
+    {
+      "source": "/noticias/",
+      "destination": "/api/paginas?p=noticias"
+    },
+    {
+      "source": "/noticias/:slug",
+      "destination": "/api/paginas?p=noticias/:slug"
+    },
+    {
+      "source": "/noticias/:slug/",
+      "destination": "/api/paginas?p=noticias/:slug"
+    },
+    {
+      "source": "/glossario",
+      "destination": "/api/paginas?p=glossario"
+    },
+    {
+      "source": "/glossario/",
+      "destination": "/api/paginas?p=glossario"
+    },
+    {
+      "source": "/glossario/:slug",
+      "destination": "/api/paginas?p=glossario/:slug"
+    },
+    {
+      "source": "/glossario/:slug/",
+      "destination": "/api/paginas?p=glossario/:slug"
+    },
+    {
+      "source": "/en/news",
+      "destination": "/api/paginas?p=en/news"
+    },
+    {
+      "source": "/en/news/",
+      "destination": "/api/paginas?p=en/news"
+    },
+    {
+      "source": "/en/news/:slug",
+      "destination": "/api/paginas?p=en/news/:slug"
+    },
+    {
+      "source": "/en/news/:slug/",
+      "destination": "/api/paginas?p=en/news/:slug"
+    },
+    {
+      "source": "/en/glossary",
+      "destination": "/api/paginas?p=en/glossary"
+    },
+    {
+      "source": "/en/glossary/",
+      "destination": "/api/paginas?p=en/glossary"
+    },
+    {
+      "source": "/en/glossary/:slug",
+      "destination": "/api/paginas?p=en/glossary/:slug"
+    },
+    {
+      "source": "/en/glossary/:slug/",
+      "destination": "/api/paginas?p=en/glossary/:slug"
+    },
+    {
+      "source": "/sitemap-noticias.xml",
+      "destination": "/api/paginas?p=sitemap-noticias.xml"
+    }
   ]
 }
