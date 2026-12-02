@@ -6698,6 +6698,7 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
   var EN=window.DA_LANG==='en';
   function L(pt,en){return EN?en:pt}
   document.body.classList.add('da-5tabs');
+  (function(){var t=document.querySelector('[data-tab="sim"]');if(t&&!t.querySelector('.t-long'))t.innerHTML='<span class="t-long">'+(EN?'Simulators':'Simuladores')+'</span><span class="t-short">'+(EN?'Tools':'Simular')+'</span>'})();
   var BASE=window.DA_PAGES_BASE!=null?window.DA_PAGES_BASE:'/',SUF=window.DA_PAGES_SUFFIX||'';
   function $(id){return document.getElementById(id)}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -6738,7 +6739,7 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
   function translate(root){if(!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,list=[];while((n=w.nextNode()))list.push(n);
     list.forEach(function(t){var k=t.nodeValue.trim();if(k&&TR[k])t.nodeValue=t.nodeValue.replace(k,TR[k])});
     root.querySelectorAll('[placeholder],[aria-label]').forEach(function(e){['placeholder','aria-label'].forEach(function(a){var k=e.getAttribute(a);if(k&&TR[k])e.setAttribute(a,TR[k])})})}
-  if(EN){var run=function(){translate($('view-sim'));translate($('view-ap'));var t=document.querySelector('[data-tab="sim"]');if(t)t.textContent='Simulators';document.querySelectorAll('.foot-links a').forEach(function(x){var h=x.getAttribute('href')||'';if(/noticias\//.test(h)){x.setAttribute('href',h.replace('noticias/','en/news/'));x.textContent='News archive'}else if(/glossario\//.test(h)){x.setAttribute('href',h.replace('glossario/','en/glossary/'));x.textContent='Stock market glossary'}})};
+  if(EN){var run=function(){translate($('view-sim'));translate($('view-ap'));document.querySelectorAll('.foot-links a').forEach(function(x){var h=x.getAttribute('href')||'';if(/noticias\//.test(h)){x.setAttribute('href',h.replace('noticias/','en/news/'));x.textContent='News archive'}else if(/glossario\//.test(h)){x.setAttribute('href',h.replace('glossario/','en/glossary/'));x.textContent='Stock market glossary'}})};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run()}
 
   /* ---------- Intrinsic value: vários métodos ---------- */
@@ -6878,6 +6879,21 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
     if(g==='quiz'){var q=$('ap-quiz');if(q)q.scrollIntoView({behavior:'smooth'});return}
     var b=document.querySelector('[data-tab="'+g+'"]');if(b)b.click();if(to)setTimeout(function(){var t=$(to);if(t)t.scrollIntoView({behavior:'smooth',block:'start'})},120)});
 })();</script>
+<style id="da-hdr-fit">
+/* Telemóvel com sessão iniciada: o símbolo, a foto e os botões não se sobrepõem */
+@media (max-width:480px){
+  .topbar .wrap{gap:8px}
+  .topbar .logo{flex:0 1 auto;min-width:0}
+  .topbar .logo-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .topbar #acct{flex:none}
+  .topbar #openStories{padding:0;width:44px;height:44px;min-width:44px;justify-content:center;border-radius:50%}
+  .topbar #openStories>span+span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+@media (max-width:370px){.topbar .acct .del{margin-left:2px!important;padding-inline:4px}}
+@media (max-width:480px){body.da-5tabs .tabs-scroll{gap:0}body.da-5tabs .topbar .tab{font-size:12.5px;padding:8px 5px;letter-spacing:-.01em}.tab .t-long{display:none}}@media (min-width:481px){.tab .t-short{display:none}}@media (max-width:360px){body.da-5tabs .topbar .tab{font-size:11.5px;padding:8px 3px}}
+@media (max-width:480px){.topbar #openStories>span:first-child{font-size:16px}}
+
+</style>
 <style id="da-capa-css">
 /* Capa: a página de início mostra só o essencial e manda para a página do dia */
 body.da-capa .capa-hide{display:none!important}
