@@ -6954,7 +6954,8 @@ body.da-capa #lead .lead-link{display:none}
     // mercados logo a seguir ao topo
     var after=document.getElementById('stories')||hero;
     if(tiles&&after){var h2=tiles.querySelector('h2');if(h2)h2.textContent=L('Os mercados hoje','Markets today');after.insertAdjacentElement('afterend',tiles);tiles.classList.add('capa-sec')}
-    var ref=tiles||after,posts=hoje.posts||[],cover=window.daCover;
+    var heat=document.getElementById('da-heat');if(heat){(tiles||after).insertAdjacentElement('afterend',heat);heat.classList.add('capa-sec')}
+    var ref=heat||tiles||after,posts=hoje.posts||[],cover=window.daCover;
     // em 10 segundos
     var q=document.createElement('section');q.className='capa-sec';q.setAttribute('aria-label',L('Em 10 segundos','In 10 seconds'));
     q.innerHTML='<div class="capa-head"><h2>'+L('Em 10 segundos','In 10 seconds')+'</h2>'+(temPagina?'<a href="'+esc(dayUrl(hoje.data))+'">'+L('Ver as '+posts.length+' notícias →','See all '+posts.length+' stories →')+'</a>':'')+'</div><div class="capa-quick">'+

@@ -259,6 +259,14 @@ a.day:hover{border-color:var(--accent);transform:translateY(-2px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips a{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 15px;text-decoration:none;color:var(--ink);font-weight:700;font-size:14.5px}
 .chips a:hover{border-color:var(--accent);color:var(--accent)}
+.hm-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.hm-head span{font-size:13.5px;color:var(--muted)}
+.hm-note{margin:6px 0 12px;color:var(--muted);font-size:15px}
+.hm-g{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
+.hm-g h3{font-size:15px;margin-bottom:10px}
+.hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}
+.hm-c{border-radius:10px;padding:8px 6px;text-align:center;display:grid;gap:1px;font-variant-numeric:tabular-nums}
+.hm-c b{font:800 13px/1.2 var(--f-d)}.hm-c span{font-size:12.5px;font-weight:700}
+.hm .src{margin-top:8px!important}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 '''
 
@@ -455,6 +463,30 @@ def humor_box(L, posts):
             f'<span><i class="dot" style="background:#ff7c82"></i><b>{c["desce"]}</b> {L.t("a descer", "down")}</span></div></aside>')
 
 
+
+def mapa_html(L, dia):
+    m = dia.get('mapa') or {}
+    grupos = [g for g in m.get('grupos') or [] if g.get('itens')]
+    if not grupos: return ''
+    out = ''
+    for g in grupos:
+        its = sorted(g['itens'], key=lambda x: -float(x.get('v') or 0))
+        cells = ''
+        for x in its:
+            v = float(x.get('v') or 0); a = min(abs(v) / 3, 1)
+            bg = f'rgba(16,163,94,{.14 + .7 * a:.2f})' if v > 0 else f'rgba(220,53,69,{.14 + .7 * a:.2f})' if v < 0 else 'var(--line)'
+            ink = '#fff' if a > .45 and v != 0 else 'var(--ink)'
+            cells += (f'<div class="hm-c" style="background:{bg};color:{ink}" title="{e(x.get("n") or x.get("s"))}: {L.pct(v)}">'
+                      f'<b>{e(x.get("s"))}</b><span>{L.pct(v)}</span></div>')
+        nome = mk_en(g.get('nome')) if L.en else g.get('nome')
+        out += f'<div class="hm-g"><h3>{e(nome)}</h3><div class="hm-grid">{cells}</div></div>'
+    ref = m.get('ref') or ''
+    if L.en: ref = dt_en(ref).replace('Última sessão:', 'Last session:')
+    fontes = ', '.join(f'<a href="{e(f.get("url"))}" rel="noopener nofollow" target="_blank">{e(f.get("nome"))}</a>' for f in m.get('fonte') or [] if f.get('url'))
+    return (f'<section class="sec hm"><div class="hm-head"><h2>{L.t("Mapa do mercado", "Market map")}</h2><span>{e(ref)}</span></div>'
+            f'<p class="hm-note">{L.t("Como fecharam as maiores empresas de Lisboa e dos EUA. Verde subiu, vermelho desceu; quanto mais forte a cor, maior o movimento.", "How the biggest companies in Lisbon and the US closed. Green rose, red fell; the stronger the colour, the bigger the move.")}</p>'
+            f'{out}' + (f'<p class="src">{L.t("Fontes", "Sources")}: {fontes}</p>' if fontes else '') + '</section>')
+
 def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
     iso = dia['data']
     titulo = L.t(f'Bolsa hoje, {L.data_longa(iso)}: as notícias do dia explicadas', f'Stock market today, {L.data_longa(iso)}: the day’s news explained')
@@ -507,6 +539,7 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
            'why': L.t('O que é que isto significa?', 'What does this mean?'), 'src': L.t('Fonte:', 'Source:')}
     pj = [dict({k: p.get(k) for k in ('cat', 'titulo', 'texto', 'explica', 'humor', 'tickers', 'fonte')}, catL=L.cat(p['cat'])) for p in posts]
     body = (hero + f'<main class="wrap"><div class="mk" aria-label="{L.t("Mercados", "Markets")}">{tiles}</div>'
+            + mapa_html(L, dia) + f''
             f'<section class="sec"><h2>{L.t("Em 10 segundos", "In 10 seconds")}</h2><div class="quick">{quick}</div></section>'
             f'<section class="sec">{termo}</section>'
             f'<section class="sec"><h2>{L.t("Todas as notícias", "All the stories")}</h2>{chips}<div class="posts">{cards}</div></section>'
