@@ -342,7 +342,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-story],[da
  if(t.hasAttribute("data-close"))close();else if(t.hasAttribute("data-next"))next();else if(t.hasAttribute("data-prev"))prev();else open(+t.dataset.story)});
 document.addEventListener("keydown",e=>{if($("#sv").hidden)return;if(e.key==="Escape")close();else if(e.key==="ArrowRight")next();else if(e.key==="ArrowLeft")prev()});
 $("#sv").addEventListener("pointerdown",e=>{if(!e.target.closest("button,a")&&!paused){acc+=performance.now()-t0;paused=true}});
-$("#sv").addEventListener("pointerup",()=>{if(paused){t0=performance.now();paused=false}});}
+$("#sv").addEventListener("pointerup",()=>{if(paused){t0=performance.now();paused=false}});
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(!b){const p=document.getElementById("sh-pop");if(p&&!e.target.closest("#sh-pop"))p.remove();return}e.preventDefault();e.stopPropagation();
  const k=+b.dataset.sh,p=P[k],url=X.url+"#n"+(k+1),text=p.titulo+" — Daily Alpha";
@@ -351,6 +351,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(!
  o.innerHTML='<a target="_blank" rel="noopener" href="https://wa.me/?text='+en(text+" "+url)+'">WhatsApp</a><a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text='+en(text)+'&url='+en(url)+'">X</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+en(url)+'">Facebook</a><a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url='+en(url)+'">LinkedIn</a><button type="button">'+X.copy+'</button>';
  document.body.appendChild(o);const r=b.getBoundingClientRect(),w=o.offsetWidth;o.style.top=(scrollY+r.bottom+6)+"px";o.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
  o.querySelector("button").onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{this.textContent=X.copied;setTimeout(()=>o.remove(),900)},()=>prompt(X.copy,url))}},true);
+}
 '''
 
 
@@ -494,7 +495,7 @@ def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
 </div></header>
 {body}
 <footer class="foot"><div class="wrap"><p>{L.t('O Daily Alpha resume notícias públicas para fins educativos e não é aconselhamento financeiro.', 'Daily Alpha summarises public news for educational purposes and is not financial advice.')}</p>
-<p><a href="{L.app}">{L.t('Início', 'Home')}</a> · <a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a> · <a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a> · <a href="{SITE}/privacidade.html">{L.t('Privacidade', 'Privacy')}</a> · <a class="ig-link" href="{IG_URL}" target="_blank" rel="noopener">{IG_SVG}@dailyalpha.app</a></p></div></footer>
+<p><a href="{L.app}">{L.t('Início', 'Home')}</a> · <a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a> · <a href="{rel}{L.t('acoes', 'stocks')}/">{L.t('Ações', 'Stocks')}</a> · <a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a> · <a href="{SITE}/privacidade.html">{L.t('Privacidade', 'Privacy')}</a> · <a class="ig-link" href="{IG_URL}" target="_blank" rel="noopener">{IG_SVG}@dailyalpha.app</a></p></div></footer>
 </body></html>
 '''
 

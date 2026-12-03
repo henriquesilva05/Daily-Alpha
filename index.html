@@ -6870,6 +6870,8 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
       else if(el.hasAttribute('data-av-del')){avgRead();avg.splice(+el.getAttribute('data-av-del'),1);if(!avg.length)avg=[{q:null,p:null}];store('avg',avg);avgRows()}
       else{e.preventDefault();var t=$(el.getAttribute('data-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}})}
   window.daToolsInit=initTools;
+  (function(){var go=function(){var v=document.querySelector('#view-sr .vh p');if(!v||v.querySelector('.emp-link'))return;var a=document.createElement('a');a.className='emp-link';a.href=(window.DA_PAGES_BASE!=null?window.DA_PAGES_BASE:'/')+(EN?'en/stocks/':'acoes/')+(window.DA_PAGES_SUFFIX||'');a.textContent=L(' Vê também as páginas das empresas do PSI e dos EUA →',' See also the pages for PSI and US companies →');a.style.fontWeight='700';v.appendChild(a)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
+
   /* ---------- Instalar como app ---------- */
   var STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
@@ -7140,7 +7142,7 @@ body.da-capa #lead .lead-link{display:none}
   function poeBotoes(){var lead=document.getElementById('lead');if(!lead||!lead.children.length||lead.querySelector('.capa-act'))return;
     var d=document.createElement('div');d.className='capa-act';
     d.innerHTML=(temPagina?'<a class="capa-cta" href="'+esc(dayUrl(hoje.data))+'">'+L('Ler as notícias de hoje →','Read today’s news →')+'</a>':'<button type="button" class="capa-cta" data-capa-feed>'+L('Ler as notícias de hoje →','Read today’s news →')+'</button>')
-      +'<button type="button" class="capa-sub" data-capa-story>'+L('▶ Modo histórias','▶ Stories mode')+'</button>';
+      +'<button type="button" class="capa-sub" data-capa-story>'+L('▶ Modo histórias','▶ Stories mode')+'</button>'+'<button type="button" class="capa-sub" data-capa-share><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'+L('Partilhar','Share')+'</button>';
     lead.appendChild(d)}
 
   function monta(){if(feito||!hoje)return;var lead=document.getElementById('lead');if(!lead||!lead.children.length)return;feito=true;
@@ -7162,8 +7164,8 @@ body.da-capa #lead .lead-link{display:none}
     ref.insertAdjacentElement('afterend',q);
     // ferramentas
     var t=document.createElement('section');t.className='capa-sec';t.setAttribute('aria-label',L('Ferramentas','Tools'));
-    var tools=EN?[['pf','#2563eb','My portfolio','Log your purchases and see what they’re worth today.'],['sr','#0f8a5f','Search stocks','Charts, moving averages and golden/death crosses for any stock.'],['sim','#7c3aed','Intrinsic value','Work out what a share is worth and compare it with the price.','iv'],['sim','#c2410c','Simulators and calculators','Simulator, goal, average price and tax.','ap']]:[['pf','#2563eb','O meu portfólio','Regista as tuas compras e vê quanto valem hoje.'],['sr','#0f8a5f','Pesquisar ações','Gráficos, moving averages e golden/death cross de qualquer ação.'],
-      ['sim','#7c3aed','Intrinsic value','Calcula quanto uma ação vale (valor intrínseco) e compara com o preço.','iv'],['sim','#c2410c','Simuladores e calculadoras','Simulador, objetivo, average price e impostos.','ap']];
+    var tools=EN?[['pf','#2563eb','My portfolio','Log your purchases and see what they’re worth today.'],['sr','#0f8a5f','Search stocks','Charts, moving averages and golden/death crosses for any stock.'],['sim','#7c3aed','Intrinsic value','Work out what a share is worth and compare it with the price.','iv'],['sim','#c2410c','Simulators and calculators','Simulator, goal, average price and tax.','ap'],['acoes','#0e7490','Company stocks','Pages for Galp, EDP, Apple, Nvidia and more, with news and latest close.','pf']]:[['pf','#2563eb','O meu portfólio','Regista as tuas compras e vê quanto valem hoje.'],['sr','#0f8a5f','Pesquisar ações','Gráficos, moving averages e golden/death cross de qualquer ação.'],
+      ['sim','#7c3aed','Intrinsic value','Calcula quanto uma ação vale (valor intrínseco) e compara com o preço.','iv'],['sim','#c2410c','Simuladores e calculadoras','Simulador, objetivo, average price e impostos.','ap'],['acoes','#0e7490','Ações das empresas','Páginas da Galp, EDP, Apple, Nvidia e outras, com notícias e fecho.','pf']];
     t.innerHTML='<div class="capa-head"><h2>'+L('As tuas ferramentas','Your tools')+'</h2></div><div class="capa-tools">'+tools.map(function(x){return '<button type="button" data-capa-tab="'+x[0]+'"><span class="ic" style="background:'+x[1]+'">'+svg(x[4]||x[0])+'</span><b>'+x[2]+'</b><span>'+x[3]+'</span></button>'}).join('')+'</div>';
     q.insertAdjacentElement('afterend',t);
     // últimos dias
@@ -7183,7 +7185,9 @@ body.da-capa #lead .lead-link{display:none}
       var fixRead=function(){var r=f.querySelector('.read');var w=L('Ler a notícia completa →','Read the full story →');if(r&&r.textContent!==w)r.textContent=w};fixRead();new MutationObserver(fixRead).observe(f,{childList:true})}
   }
 
-  document.addEventListener('click',function(e){var el=e.target.closest&&e.target.closest('[data-capa-tab],[data-capa-feed],[data-capa-story]');if(!el)return;
+  document.addEventListener('click',function(e){var sh=e.target.closest&&e.target.closest('[data-capa-share]');if(sh&&hoje&&window.daShare){var u='https://www.dailyalpha.pt'+(EN&&temPagina?'/en/news/':'/noticias/')+hoje.data+'/';window.daShare({url:u,title:L('As notícias da bolsa de hoje','Today’s stock market news')+': '+first(EN&&hoje.en&&hoje.en.resumo||hoje.resumo),where:'capa'},sh);return}
+    var el=e.target.closest&&e.target.closest('[data-capa-tab],[data-capa-feed],[data-capa-story]');if(!el)return;
+    if(el.getAttribute('data-capa-tab')==='acoes'){location.href=BASE+(EN?'en/stocks/':'acoes/')+SUF;return}
     if(el.hasAttribute('data-capa-tab'))goTab(el.getAttribute('data-capa-tab'));
     else if(el.hasAttribute('data-capa-feed')){var s=document.getElementById('capa-feed');if(s){s.classList.remove('capa-hide');s.scrollIntoView({behavior:'smooth'})}}
     else{var o=document.getElementById('openStories');if(o)o.click()}});
