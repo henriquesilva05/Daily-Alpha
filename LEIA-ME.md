@@ -80,3 +80,14 @@ Se algo falhar, manda uma captura de ecrã ao Claude.
 As páginas são geradas automaticamente a partir das notícias que a tarefa diária guarda no Supabase: não precisas de carregar nada no GitHub todos os dias. Usa as variáveis `SUPABASE_URL` e `SUPABASE_ANON_KEY`, que já estão na Vercel.
 
 Depois de publicar, no Google Search Console → **Sitemaps**, acrescenta `sitemap-noticias.xml`.
+
+### Novidades: app instalável, alertas de preço, páginas das empresas e partilha
+
+| Ficheiro | Para que serve |
+|---|---|
+| `sw.js` e `site.webmanifest` | Permitem instalar o Daily Alpha como app no telemóvel e mostrar as notificações |
+| `api/alerts.js` | Verifica os alertas de preço e envia as notificações. É chamado de 20 em 20 minutos pelo Supabase (pg_cron), nos dias úteis |
+| `api/paginas.py` | Agora cria também as páginas das empresas (`/acoes/galp/`, `/en/stocks/galp/`) |
+| `package.json` | Junta a biblioteca `web-push`, que a Vercel instala sozinha |
+
+As tabelas `price_alerts`, `push_subs` e `alert_runs` estão em `supabase/schema.sql`. A chave das notificações é derivada da `SUPABASE_SERVICE_ROLE_KEY`: não é preciso criar nenhuma variável nova na Vercel.

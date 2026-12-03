@@ -191,6 +191,7 @@ h1,h2,h3{font-family:var(--f-d);letter-spacing:-.02em;text-wrap:balance;margin:0
 .post p{margin:0}
 .tk{display:flex;flex-wrap:wrap;gap:6px}
 .tk span{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:var(--bg);white-space:nowrap}
+.tk a{display:inline-flex;gap:6px;align-items:center;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;background:var(--bg);white-space:nowrap;text-decoration:none}.tk a.up{background:var(--up-soft);color:var(--up)}.tk a.dn{background:var(--dn-soft);color:var(--dn)}.tk a b{color:var(--ink)}
 .tk span.up{background:var(--up-soft);color:var(--up)}.tk span.dn{background:var(--dn-soft);color:var(--dn)}
 .tk span b{color:var(--ink)}
 details{border-top:1px solid var(--line);padding-top:8px}
@@ -279,6 +280,35 @@ a.day:hover{border-color:var(--accent);transform:translateY(-2px)}
 .ig-end h2{margin:4px 0 0;font:800 28px/1.15 var(--f-d);color:#fff}.ig-end p{margin:0;color:rgba(255,255,255,.85);font-size:16px;max-width:30ch}
 .ig-end .ig-nav{display:flex;justify-content:space-between;padding:16px 18px 20px}
 .ig-end .ig-nav button{background:rgba(255,255,255,.15);border:0;color:#fff;height:44px;border-radius:999px;padding:0 18px;font:700 15px var(--f-b);cursor:pointer}
+.pf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;flex-wrap:wrap}.pf .src{margin:0!important}
+.sh-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 13px var(--f-b);cursor:pointer}
+.sh-btn:hover{border-color:var(--accent);color:var(--accent)}
+.sh-pop{position:absolute;z-index:80;display:grid;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(0,0,0,.4);padding:6px}
+.sh-pop a,.sh-pop button{display:block;text-align:left;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font:600 14.5px var(--f-b);background:none;border:0;cursor:pointer}
+.sh-pop a:hover,.sh-pop button:hover{background:var(--bg)}
+.sv .x svg{display:block;margin:auto}
+.emp-k[hidden]{display:none!important}
+.emp-ks{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.emp-k{background:var(--glass);border:1px solid var(--glassline);border-radius:16px;padding:12px 16px;display:grid;gap:2px;min-width:170px}
+.emp-k span{font-size:13px;color:var(--bmuted);font-weight:600}.emp-k b{font:800 24px/1.2 var(--f-d)}.emp-k small{font-size:12.5px;color:var(--bmuted)}
+.emp-k b.up,.lv-c.up{color:var(--up)}.emp-k b.dn,.lv-c.dn{color:var(--dn)}
+.emp-live .lv-p{font:800 24px/1.2 var(--f-d);color:var(--bink)}.emp-live .lv-c{font-weight:700}.emp-live .lv-t{font-size:12.5px}
+.emp-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px}
+.emp-card .note{margin:0 0 12px;color:var(--muted);font-size:15px}
+.ebars{display:flex;gap:3px;height:120px;align-items:stretch}
+.eb{flex:1;display:grid;grid-template-rows:1fr 1fr;min-width:3px}
+.eb .tp,.eb .bt{position:relative;display:block}.eb .tp i{position:absolute;bottom:0;left:0;right:0;background:var(--up);border-radius:3px 3px 0 0}
+.eb .bt i{position:absolute;top:0;left:0;right:0;background:var(--dn);border-radius:0 0 3px 3px}.eb .bt{border-top:1px solid var(--line)}
+.eb-axis{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:6px}
+.en-list{display:grid;gap:8px}
+.en-i{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-decoration:none;color:var(--ink)}
+.en-i:hover{border-color:var(--accent)}.en-d{font-size:13px;font-weight:700;color:var(--accent);white-space:nowrap}.en-i b{font-weight:700;line-height:1.3}.en-c{font-size:12.5px;color:var(--muted)}
+@media (max-width:560px){.en-i{grid-template-columns:minmax(0,1fr)}}
+.emp-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.emp-t{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;text-decoration:none;color:var(--ink)}.emp-t:hover{border-color:var(--accent)}
+.emp-t b{font:700 16px var(--f-d)}.emp-t span{font-size:14px;color:var(--muted)}
+.emp-sym{font:800 12px var(--f-d);letter-spacing:.06em;color:var(--accent)}
+.card .chg{font-size:14px}.card .chg.up{color:var(--up)}.card .chg.dn{color:var(--dn)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 '''
 
@@ -294,7 +324,7 @@ document.querySelectorAll(".thumb").forEach(el=>{const p=P[+el.dataset.i];el.inn
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;let i=0,t0=0,acc=0,paused=false,raf=0,last=null;const DUR=9000;
 function show(){cancelAnimationFrame(raf);const p=P[i],m=MO[p.humor]||MO.neutro,f=p.fonte||{};
  $("#sheet").innerHTML='<div class="art">'+cover(p,"s"+i)+'</div><div class="fade"></div><div class="bars">'+P.map((_,k)=>'<span class="'+(k<i?"done":"")+'"><i></i></span>').join("")+'</div>'+
- '<div class="stop"><span>'+esc(p.catL||p.cat)+' · '+(i+1)+' '+X.of+' '+P.length+'</span><button class="x" data-close aria-label="'+X.close+'">✕</button></div>'+
+ '<div class="stop"><span>'+esc(p.catL||p.cat)+' · '+(i+1)+' '+X.of+' '+P.length+'</span><span style="display:flex;gap:8px"><button class="x" data-sh="'+i+'" aria-label="'+X.share+'">'+X.shIcon+'</button><button class="x" data-close aria-label="'+X.close+'">✕</button></span></div>'+
  '<button class="tap l" data-prev aria-label="'+X.prev+'"></button><button class="tap r" data-next aria-label="'+X.next+'"></button>'+
  '<div class="txt"><span class="mo" style="color:'+m[0]+'">'+m[1]+'</span><h2>'+esc(p.titulo)+'</h2><p>'+esc(p.texto)+'</p>'+
  '<div class="why"><b>'+X.why+'</b>'+esc(String(p.explica||"").replace(/^(O que é que isto significa|What does this mean)\?\s*/,""))+'</div></div>'+
@@ -313,6 +343,14 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-story],[da
 document.addEventListener("keydown",e=>{if($("#sv").hidden)return;if(e.key==="Escape")close();else if(e.key==="ArrowRight")next();else if(e.key==="ArrowLeft")prev()});
 $("#sv").addEventListener("pointerdown",e=>{if(!e.target.closest("button,a")&&!paused){acc+=performance.now()-t0;paused=true}});
 $("#sv").addEventListener("pointerup",()=>{if(paused){t0=performance.now();paused=false}});}
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sh]");if(!b){const p=document.getElementById("sh-pop");if(p&&!e.target.closest("#sh-pop"))p.remove();return}e.preventDefault();e.stopPropagation();
+ const k=+b.dataset.sh,p=P[k],url=X.url+"#n"+(k+1),text=p.titulo+" — Daily Alpha";
+ if(navigator.share&&matchMedia("(pointer:coarse)").matches){navigator.share({title:p.titulo,text:text,url:url}).catch(()=>{});return}
+ let o=document.getElementById("sh-pop");if(o)o.remove();o=document.createElement("div");o.id="sh-pop";o.className="sh-pop";const en=encodeURIComponent;
+ o.innerHTML='<a target="_blank" rel="noopener" href="https://wa.me/?text='+en(text+" "+url)+'">WhatsApp</a><a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text='+en(text)+'&url='+en(url)+'">X</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+en(url)+'">Facebook</a><a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url='+en(url)+'">LinkedIn</a><button type="button">'+X.copy+'</button>';
+ document.body.appendChild(o);const r=b.getBoundingClientRect(),w=o.offsetWidth;o.style.top=(scrollY+r.bottom+6)+"px";o.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
+ o.querySelector("button").onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>{this.textContent=X.copied;setTimeout(()=>o.remove(),900)},()=>prompt(X.copy,url))}},true);
 '''
 
 
@@ -414,6 +452,7 @@ def dia_en(dia):
     return d
 
 
+SH_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>'
 IG_URL = 'https://www.instagram.com/dailyalpha.app/'
 IG_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
 IG_BIG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
@@ -450,7 +489,7 @@ def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
 <body>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="{L.app}" aria-label="Daily Alpha, {L.t('início', 'home')}"><span class="mark" aria-hidden="true"></span><span class="name">Daily <span>Alpha</span></span></a>
-<nav class="nav" aria-label="{L.t('Secções', 'Sections')}"><a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a><a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a></nav>
+<nav class="nav" aria-label="{L.t('Secções', 'Sections')}"><a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a><a href="{rel}{L.t('acoes', 'stocks')}/">{L.t('Ações', 'Stocks')}</a><a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a></nav>
 {other}<a class="btn pri open" href="{L.app}">{L.t('Abrir o Daily Alpha', 'Open Daily Alpha')}</a>
 </div></header>
 {body}
@@ -539,7 +578,9 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
     for i, p in enumerate(posts):
         k = tema(p['cat']); hc, hl, ha = HUM.get(p.get('humor'), HUM['neutro'])
         fr = frases(p['texto']); primeira = fr[0] if fr else p['texto']; resto = ' '.join(fr[1:])
-        tk = ''.join(f'<span class="{cls(x["v"])}"><b>{e(x["s"])}</b>{L.pct(x["v"])}</span>' for x in p.get('tickers') or [])
+        SLUG = {x[0]: x[1] for x in EMPRESAS}
+        tk = ''.join((f'<a class="{cls(x["v"])}" href="../../{L.t("acoes", "stocks")}/{SLUG[str(x["s"]).upper()]}/">' if str(x.get('s', '')).upper() in SLUG else f'<span class="{cls(x["v"])}">')
+                     + f'<b>{e(x["s"])}</b>{L.pct(x["v"])}' + ('</a>' if str(x.get('s', '')).upper() in SLUG else '</span>') for x in p.get('tickers') or [])
         f = p.get('fonte') or {}
         why = re.sub(r'^(O que é que isto significa|What does this mean)\?\s*', '', p.get('explica') or '')
         cards += (f'<article class="post" id="n{i+1}" data-c="{e(p["cat"])}"><button type="button" class="cover" data-i="{i}" data-story="{i}" aria-label="{L.t("Ver em modo histórias", "View as a story")}: {e(p["titulo"])}" style="background:{COR[k]}">'
@@ -547,7 +588,7 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
                   + (f'<div class="tk">{tk}</div>' if tk else '')
                   + (f'<details><summary>{L.t("Ler mais", "Read more")}</summary><p>{e(resto)}</p></details>' if resto else '')
                   + f'<details class="why"><summary>{L.t("O que é que isto significa?", "What does this mean?")}</summary><p>{e(why)}</p></details>'
-                  f'<p class="src">{L.t("Fonte", "Source")}: <a href="{e(f.get("url"))}" rel="noopener nofollow" target="_blank">{e(f.get("nome"))}</a></p></div></article>')
+                  f'<div class="pf"><p class="src">{L.t("Fonte", "Source")}: <a href="{e(f.get("url"))}" rel="noopener nofollow" target="_blank">{e(f.get("nome"))}</a></p><button type="button" class="sh-btn" data-sh="{i}">{SH_ICON}<span>{L.t("Partilhar", "Share")}</span></button></div></div></article>')
 
     def nav(dd, lab):
         if not dd: return '<span></span>'
@@ -556,7 +597,7 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
            'prev': L.t('Anterior', 'Previous'), 'next': L.t('Seguinte', 'Next'), 'prevN': L.t('Notícia anterior', 'Previous story'), 'nextN': L.t('Notícia seguinte', 'Next story'),
            'why': L.t('O que é que isto significa?', 'What does this mean?'), 'src': L.t('Fonte:', 'Source:'), 'back': L.t('Voltar', 'Back'),
            'igT': L.t('Gostaste?', 'Enjoyed it?'), 'igP': L.t('Segue-nos no Instagram e recebe as notícias do dia em histórias, todas as manhãs.', 'Follow us on Instagram and get the day’s news as stories, every morning.'),
-           'igB': L.t('Seguir @dailyalpha.app', 'Follow @dailyalpha.app'), 'igS': IG_SVG, 'igIcon': IG_BIG}
+           'igB': L.t('Seguir @dailyalpha.app', 'Follow @dailyalpha.app'), 'igS': IG_SVG, 'igIcon': IG_BIG, 'share': L.t('Partilhar', 'Share'), 'shIcon': SH_ICON, 'copy': L.t('Copiar ligação', 'Copy link'), 'copied': L.t('Copiado ✓', 'Copied ✓'), 'url': canon}
     pj = [dict({k: p.get(k) for k in ('cat', 'titulo', 'texto', 'explica', 'humor', 'tickers', 'fonte')}, catL=L.cat(p['cat'])) for p in posts]
     body = (hero + f'<main class="wrap"><div class="mk" aria-label="{L.t("Mercados", "Markets")}">{tiles}</div>'
             + mapa_html(L, dia) + f''
@@ -580,6 +621,224 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
               {'@type': 'ListItem', 'position': 3, 'name': L.data_longa(iso), 'item': canon}]}]
     return titulo, desc, canon, body, ld
 
+
+
+# ---------------------------------------------------------------------------
+# Páginas das empresas
+# ---------------------------------------------------------------------------
+# Empresas com página própria: as do PSI e os gigantes dos EUA do mapa do mercado.
+# (símbolo, slug, nome, bolsa, grupo, setor_pt, setor_en, padrões de pesquisa nas notícias, descrição pt, descrição en)
+EMPRESAS = [
+ ('GALP','galp','Galp','Euronext Lisbon','psi','Energia','Energy',[r'\bGalp\b'],
+  'A Galp é a maior empresa portuguesa de energia: explora petróleo e gás, sobretudo no Brasil e em Moçambique, refina combustíveis em Sines e vende-os nas suas bombas. Está também a investir em energia solar e em mobilidade elétrica.',
+  'Galp is Portugal’s largest energy company: it produces oil and gas, mainly in Brazil and Mozambique, refines fuel in Sines and sells it at its petrol stations. It is also investing in solar power and electric mobility.'),
+ ('EDP','edp','EDP','Euronext Lisbon','psi','Eletricidade','Utilities',[r'\bEDP\b(?! ?Renov)'],
+  'A EDP produz, distribui e vende eletricidade e gás em Portugal, Espanha, Brasil e outros países. É a dona da maior parte da EDP Renováveis e uma das ações preferidas de quem procura dividendos estáveis.',
+  'EDP generates, distributes and sells electricity and gas in Portugal, Spain, Brazil and other countries. It owns most of EDP Renováveis and is a favourite of investors looking for steady dividends.'),
+ ('EDPR','edp-renovaveis','EDP Renováveis','Euronext Lisbon','psi','Energias renováveis','Renewable energy',[r'EDP ?Renov', r'\bEDPR\b'],
+  'A EDP Renováveis constrói e gere parques eólicos e solares na Europa, na América do Norte e no Brasil. As ações costumam reagir muito às taxas de juro, porque os projetos precisam de muito dinheiro emprestado.',
+  'EDP Renováveis builds and runs wind and solar farms in Europe, North America and Brazil. Its shares tend to react strongly to interest rates, because its projects need a lot of borrowed money.'),
+ ('BCP','bcp','BCP (Millennium)','Euronext Lisbon','psi','Banca','Banking',[r'\bBCP\b', r'Millennium'],
+  'O Banco Comercial Português, que usa a marca Millennium, é o maior banco privado português, com operações também na Polónia e em Moçambique. Os lucros dependem muito das taxas de juro do BCE.',
+  'Banco Comercial Português, which trades under the Millennium brand, is Portugal’s largest private bank, with operations in Poland and Mozambique too. Its profits depend heavily on ECB interest rates.'),
+ ('JMT','jeronimo-martins','Jerónimo Martins','Euronext Lisbon','psi','Distribuição alimentar','Food retail',[r'Jer[oó]nimo Martins', r'\bJMT\b', r'Pingo Doce'],
+  'A Jerónimo Martins é dona do Pingo Doce e do Recheio em Portugal, mas a maior parte das vendas vem da Biedronka, a maior cadeia de supermercados da Polónia, e da Ara, na Colômbia.',
+  'Jerónimo Martins owns Pingo Doce and Recheio in Portugal, but most of its sales come from Biedronka, Poland’s largest supermarket chain, and Ara in Colombia.'),
+ ('NOS','nos','NOS','Euronext Lisbon','psi','Telecomunicações','Telecoms',[r'\bNOS\b'],
+  'A NOS é um dos maiores operadores de telecomunicações em Portugal, com televisão, internet e telemóvel, e é também dona de cinemas. É conhecida por pagar dividendos generosos.',
+  'NOS is one of Portugal’s largest telecom operators, offering TV, internet and mobile, and it also owns cinemas. It is known for paying generous dividends.'),
+ ('NVG','navigator','The Navigator Company','Euronext Lisbon','psi','Papel e pasta','Paper and pulp',[r'Navigator'],
+  'A Navigator é um dos maiores produtores europeus de papel de escritório e de pasta de papel, a partir de eucalipto plantado em Portugal. Os resultados acompanham o preço internacional da pasta.',
+  'Navigator is one of Europe’s largest producers of office paper and pulp, made from eucalyptus grown in Portugal. Its results follow international pulp prices.'),
+ ('SEM','semapa','Semapa','Euronext Lisbon','psi','Indústria (holding)','Industrial holding',[r'Semapa'],
+  'A Semapa é uma holding que controla a Navigator, a cimenteira Secil e negócios de ambiente. Quando compras Semapa, ficas indiretamente com uma parte destas empresas.',
+  'Semapa is a holding company that controls Navigator, the cement maker Secil and environmental businesses. Buying Semapa gives you an indirect stake in all of them.'),
+ ('SON','sonae','Sonae','Euronext Lisbon','psi','Retalho (holding)','Retail holding',[r'\bSonae\b'],
+  'A Sonae é dona do Continente e de várias outras marcas de retalho, além de participações em centros comerciais, telecomunicações e serviços financeiros.',
+  'Sonae owns the Continente supermarkets and several other retail brands, plus stakes in shopping centres, telecoms and financial services.'),
+ ('RENE','ren','REN','Euronext Lisbon','psi','Redes de energia','Energy networks',[r'\bREN\b'],
+  'A REN gere as redes nacionais de transporte de eletricidade e de gás natural em Portugal. Como é um negócio regulado, os lucros são previsíveis e os dividendos estáveis.',
+  'REN runs Portugal’s national electricity and natural gas transmission grids. Because it is a regulated business, its profits are predictable and its dividends steady.'),
+ ('CTT','ctt','CTT','Euronext Lisbon','psi','Correios e banca','Postal services and banking',[r'\bCTT\b'],
+  'Os CTT são os correios de Portugal: entregam cartas e encomendas, e são donos do Banco CTT. O crescimento das compras online tem compensado a quebra no correio tradicional.',
+  'CTT is Portugal’s postal service: it delivers letters and parcels, and it owns Banco CTT. Growth in online shopping has made up for the decline in traditional mail.'),
+ ('EGL','mota-engil','Mota-Engil','Euronext Lisbon','psi','Construção','Construction',[r'Mota-Engil'],
+  'A Mota-Engil é a maior construtora portuguesa, com grandes obras em África e na América Latina, como estradas, portos e minas.',
+  'Mota-Engil is Portugal’s largest construction company, with major projects in Africa and Latin America, such as roads, ports and mines.'),
+ ('ALTR','altri','Altri','Euronext Lisbon','psi','Papel e pasta','Paper and pulp',[r'\bAltri\b'],
+  'A Altri produz pasta de papel e fibras para a indústria têxtil a partir de eucalipto, em fábricas em Portugal.',
+  'Altri produces paper pulp and fibres for the textile industry from eucalyptus, at mills in Portugal.'),
+ ('COR','corticeira-amorim','Corticeira Amorim','Euronext Lisbon','psi','Cortiça','Cork',[r'Corticeira Amorim', r'\bAmorim\b'],
+  'A Corticeira Amorim é a maior empresa de cortiça do mundo: faz rolhas para vinhos e espumantes e materiais de isolamento e revestimento.',
+  'Corticeira Amorim is the world’s largest cork company: it makes stoppers for wine and sparkling wine and materials for insulation and flooring.'),
+ ('IBS','ibersol','Ibersol','Euronext Lisbon','psi','Restauração','Restaurants',[r'Ibersol'],
+  'A Ibersol explora restaurantes de marcas como Burger King, KFC e Pizza Hut em Portugal, Espanha e Angola, além de restaurantes em aeroportos.',
+  'Ibersol runs restaurants for brands such as Burger King, KFC and Pizza Hut in Portugal, Spain and Angola, as well as restaurants at airports.'),
+ ('TDSA','teixeira-duarte','Teixeira Duarte','Euronext Lisbon','psi','Construção e imobiliário','Construction and real estate',[r'Teixeira Duarte'],
+  'A Teixeira Duarte é uma construtora portuguesa com negócios também em imobiliário, hotelaria e distribuição, em Portugal, Angola e no Brasil. As ações valem poucos cêntimos e mexem muito.',
+  'Teixeira Duarte is a Portuguese construction company that also has real estate, hotel and distribution businesses in Portugal, Angola and Brazil. Its shares trade for a few cents and move a lot.'),
+ ('AAPL','apple','Apple','Nasdaq','eua','Tecnologia','Technology',[r'\bApple\b', r'\bAAPL\b', r'iPhone'],
+  'A Apple faz o iPhone, o Mac, o iPad e o Apple Watch, e ganha cada vez mais com serviços como a App Store, o iCloud e o Apple Music. É uma das empresas mais valiosas do mundo.',
+  'Apple makes the iPhone, Mac, iPad and Apple Watch, and earns more and more from services such as the App Store, iCloud and Apple Music. It is one of the most valuable companies in the world.'),
+ ('MSFT','microsoft','Microsoft','Nasdaq','eua','Tecnologia','Technology',[r'Microsoft', r'\bMSFT\b'],
+  'A Microsoft é dona do Windows, do Office e da nuvem Azure, e é a principal parceira da OpenAI na inteligência artificial. Também tem o LinkedIn e a Xbox.',
+  'Microsoft owns Windows, Office and the Azure cloud, and is OpenAI’s main partner in artificial intelligence. It also owns LinkedIn and Xbox.'),
+ ('NVDA','nvidia','Nvidia','Nasdaq','eua','Semicondutores','Semiconductors',[r'Nvidia', r'\bNVDA\b'],
+  'A Nvidia desenha os chips mais usados para treinar e correr inteligência artificial, além de placas gráficas para jogos. Tornou-se uma das maiores empresas do mundo com o boom da IA.',
+  'Nvidia designs the chips most widely used to train and run artificial intelligence, as well as graphics cards for gaming. It became one of the world’s largest companies on the back of the AI boom.'),
+ ('GOOGL','alphabet','Alphabet (Google)','Nasdaq','eua','Tecnologia','Technology',[r'Alphabet', r'Google', r'\bGOOGL?\b', r'YouTube'],
+  'A Alphabet é a dona da Google, do YouTube e do Android. A maior parte das receitas vem da publicidade, mas a nuvem Google Cloud e a inteligência artificial estão a crescer depressa.',
+  'Alphabet owns Google, YouTube and Android. Most of its revenue comes from advertising, but Google Cloud and artificial intelligence are growing fast.'),
+ ('AMZN','amazon','Amazon','Nasdaq','eua','Comércio online e nuvem','E-commerce and cloud',[r'\bAmazon\b', r'\bAMZN\b', r'\bAWS\b'],
+  'A Amazon é a maior loja online do mundo e dona da AWS, o maior serviço de computação na nuvem. A AWS dá a maior parte dos lucros.',
+  'Amazon is the world’s largest online store and owns AWS, the biggest cloud computing service. AWS provides most of its profits.'),
+ ('META','meta','Meta Platforms','Nasdaq','eua','Redes sociais','Social media',[r'\bMeta\b(?! de)', r'Facebook', r'Instagram', r'WhatsApp'],
+  'A Meta é dona do Facebook, do Instagram e do WhatsApp, e ganha dinheiro sobretudo com publicidade. Está a investir muito em inteligência artificial e em óculos inteligentes.',
+  'Meta owns Facebook, Instagram and WhatsApp, and makes most of its money from advertising. It is investing heavily in artificial intelligence and smart glasses.'),
+ ('AVGO','broadcom','Broadcom','Nasdaq','eua','Semicondutores','Semiconductors',[r'Broadcom', r'\bAVGO\b'],
+  'A Broadcom faz chips para redes, telemóveis e centros de dados, incluindo chips de IA feitos à medida para grandes empresas, e vende também software para empresas.',
+  'Broadcom makes chips for networks, phones and data centres, including custom AI chips for big tech companies, and also sells business software.'),
+ ('TSLA','tesla','Tesla','Nasdaq','eua','Automóveis elétricos','Electric vehicles',[r'Tesla', r'\bTSLA\b'],
+  'A Tesla é a fabricante de carros elétricos mais valiosa do mundo e vende também baterias para casas e empresas. As ações são das mais voláteis entre as grandes empresas.',
+  'Tesla is the world’s most valuable electric car maker and also sells batteries for homes and businesses. Its shares are among the most volatile of the big companies.'),
+ ('JPM','jpmorgan','JPMorgan Chase','NYSE','eua','Banca','Banking',[r'JPMorgan', r'J\.P\. Morgan', r'\bJPM\b'],
+  'O JPMorgan Chase é o maior banco dos EUA, com banca de retalho, banca de investimento e gestão de fortunas. Os resultados são vistos como um termómetro da economia americana.',
+  'JPMorgan Chase is the largest bank in the US, with retail banking, investment banking and wealth management. Its results are seen as a barometer of the US economy.'),
+ ('LLY','eli-lilly','Eli Lilly','NYSE','eua','Farmacêutica','Pharmaceuticals',[r'Eli Lilly', r'\bLilly\b', r'\bLLY\b'],
+  'A Eli Lilly é uma farmacêutica americana que cresceu muito com medicamentos para a diabetes e para a perda de peso, como o Mounjaro e o Zepbound.',
+  'Eli Lilly is a US drug maker that has grown strongly thanks to diabetes and weight-loss medicines such as Mounjaro and Zepbound.'),
+ ('V','visa','Visa','NYSE','eua','Pagamentos','Payments',[r'\bVisa\b'],
+  'A Visa gere a maior rede de pagamentos com cartão do mundo. Não empresta dinheiro: ganha uma pequena comissão em cada compra feita com cartões Visa.',
+  'Visa runs the world’s largest card payment network. It doesn’t lend money: it earns a small fee on every purchase made with Visa cards.'),
+ ('XOM','exxonmobil','ExxonMobil','NYSE','eua','Petróleo e gás','Oil and gas',[r'Exxon', r'\bXOM\b'],
+  'A ExxonMobil é a maior petrolífera dos EUA: produz petróleo e gás, refina combustíveis e faz produtos químicos. Os lucros acompanham o preço do petróleo.',
+  'ExxonMobil is the largest US oil company: it produces oil and gas, refines fuel and makes chemicals. Its profits follow the oil price.'),
+ ('WMT','walmart','Walmart','NYSE','eua','Distribuição','Retail',[r'Walmart', r'\bWMT\b'],
+  'A Walmart é a maior cadeia de supermercados do mundo e a maior empregadora privada dos EUA. As vendas são um bom indicador da saúde do consumidor americano.',
+  'Walmart is the world’s largest supermarket chain and the biggest private employer in the US. Its sales are a good indicator of the health of the American consumer.'),
+]
+
+
+
+def empresas_info(dias):
+    """Histórico do mapa do mercado e notícias que falam de cada empresa."""
+    info = {x[0]: {'hist': {}, 'news': []} for x in EMPRESAS}
+    pats = {x[0]: [re.compile(p) for p in x[7]] for x in EMPRESAS}
+    for d in sorted(dias, key=lambda d: d['data']):
+        m = d.get('mapa') or {}
+        ses = m.get('sessao') or d['data']
+        for g in m.get('grupos') or []:
+            for it in g.get('itens') or []:
+                s = it.get('s')
+                if s in info and it.get('v') is not None:
+                    info[s]['hist'][ses] = float(it['v'])
+        for i, p in enumerate(d.get('posts') or []):
+            txt = (p.get('titulo') or '') + ' ' + (p.get('texto') or '')
+            tks = {str(t.get('s', '')).upper() for t in p.get('tickers') or []}
+            for sym, ps in pats.items():
+                if sym in tks or any(r.search(txt) for r in ps):
+                    info[sym]['news'].append((d['data'], i, p, d))
+    for v in info.values():
+        v['news'].sort(key=lambda x: x[0], reverse=True)
+    return info
+
+
+EMP_JS = r'''
+(function(){var el=document.getElementById("live");if(!el)return;var s=el.dataset.s,mic=el.dataset.mic;
+var inp={symbol:s};if(mic)inp.mic_code=mic;
+fetch("/api/market?server=td&tool=get_quote&input="+encodeURIComponent(JSON.stringify(inp))).then(r=>r.json()).then(j=>{var q=JSON.parse(j.result||"[]")[0];if(!q||!q.close)return;
+var c=+q.percent_change,p=+q.close,en=document.documentElement.lang==="en",f=n=>n.toLocaleString(en?"en-GB":"pt-PT",{minimumFractionDigits:2,maximumFractionDigits:2});
+el.innerHTML='<span class="lv-p">'+f(p)+' '+(q.currency||"")+'</span><span class="lv-c '+(c>0?"up":c<0?"dn":"")+'">'+(c>0?"▲ +":c<0?"▼ −":"")+f(Math.abs(c))+'%</span><span class="lv-t">'+el.dataset.lab+' · '+(q.datetime||"")+'</span>';el.hidden=false}).catch(()=>{})})();
+'''
+
+
+def pagina_empresa(L, emp, inf, existe_dia, en_days, alt):
+    sym, sl, nome, bolsa, grp, set_pt, set_en, _, d_pt, d_en = emp
+    setor = set_en if L.en else set_pt
+    desc = d_en if L.en else d_pt
+    canon = f'{SITE}{L.root}{L.t("acoes", "stocks")}/{sl}/'
+    hist = sorted(inf['hist'].items())[-30:]
+    ult = hist[-1] if hist else None
+    titulo = L.t(f'Ações {nome} ({sym}) hoje: notícias, fecho e análise | Daily Alpha', f'{nome} ({sym}) stock today: news, latest close and analysis | Daily Alpha')
+    metad = L.t(f'Acompanha as ações da {nome}: como fecharam, as notícias que as mexem e ferramentas para analisar, explicado para principiantes.',
+                f'Follow {nome} stock: how it closed, the news moving it and tools to analyse it, explained for beginners.')
+    mic = 'XLIS' if bolsa == 'Euronext Lisbon' else ''
+    fecho = ''
+    if ult:
+        v = ult[1]
+        fecho = (f'<div class="emp-k"><span>{L.t("Último fecho", "Latest close")}</span><b class="chg {cls(v)}">{"▲" if v > 0 else "▼" if v < 0 else "•"} {L.pct(v)}</b>'
+                 f'<small>{L.dia_semana(ult[0]).capitalize()}, {L.dia_mes(ult[0])}</small></div>')
+    live = f'<div class="emp-k emp-live" id="live" hidden data-s="{e(sym)}" data-mic="{mic}" data-lab="{L.t("Preço mais recente", "Latest price")}"></div>'
+    hero = (f'<section class="hero"><div class="wrap"><nav class="crumbs" aria-label="{L.t("Caminho", "Breadcrumb")}"><a href="{L.app}">{L.t("Início", "Home")}</a>›<a href="../">{L.t("Ações", "Stocks")}</a>›<span>{e(nome)}</span></nav>'
+            f'<span class="kicker">{e(sym)} · {e(bolsa)} · {e(setor)}</span><h1>{L.t("Ações", "")} {e(nome)}{L.t("", " stock")}</h1><p class="lead">{e(desc)}</p>'
+            f'<div class="emp-ks">{fecho}{live}</div><div style="height:30px"></div></div></section>')
+    bars = ''
+    if len(hist) > 1:
+        mx = max(abs(v) for _, v in hist) or 1
+        bars = ''.join(f'<span class="eb" title="{L.dia_mes(d)}: {L.pct(v)}"><span class="tp">{f"<i style=\"height:{abs(v)/mx*100:.0f}%\"></i>" if v > 0 else ""}</span>'
+                       f'<span class="bt">{f"<i style=\"height:{abs(v)/mx*100:.0f}%\"></i>" if v < 0 else ""}</span></span>' for d, v in hist)
+        up = sum(1 for _, v in hist if v > 0)
+        bars = (f'<section class="sec"><h2>{L.t("Últimas sessões", "Recent sessions")}</h2><div class="emp-card"><p class="note">'
+                + L.t(f'Variação diária nas últimas {len(hist)} sessões: subiu em {up} e desceu em {len(hist) - up}.', f'Daily change over the last {len(hist)} sessions: up on {up} and down on {len(hist) - up}.')
+                + f'</p><div class="ebars" role="img" aria-label="{L.t("Variação diária", "Daily change")}">{bars}</div><div class="eb-axis"><span>{L.dia_mes(hist[0][0])}</span><span>{L.dia_mes(hist[-1][0])}</span></div></div></section>')
+    news = ''
+    if inf['news']:
+        items = ''
+        for d, i, p, day in inf['news'][:8]:
+            if L.en:
+                if d not in en_days: continue
+                x = ((day.get('en') or {}).get('posts') or [{}] * 50)
+                t = (x[i] if i < len(x) else {}).get('titulo') or p['titulo']
+                href = f'/en/news/{d}/#n{i + 1}'
+            else:
+                t = p['titulo']; href = f'/noticias/{d}/#n{i + 1}'
+            items += f'<a class="en-i" href="{href}"><span class="en-d">{L.dia_mes(d)}</span><b>{e(t)}</b><span class="en-c">{e(L.cat(p.get("cat", "")))}</span></a>'
+        if items:
+            news = f'<section class="sec"><h2>{L.t("Nas notícias do Daily Alpha", "In the Daily Alpha news")}</h2><div class="en-list">{items}</div></section>'
+    tools = (f'<section class="sec"><h2>{L.t("Analisa esta ação", "Analyse this stock")}</h2><div class="emp-tools">'
+             f'<a class="emp-t" href="{L.app}#pesquisa"><b>{L.t("Gráfico e indicadores", "Chart and indicators")}</b><span>{L.t("Preço, moving averages, golden cross e dividendos na app.", "Price, moving averages, golden cross and dividends in the app.")}</span></a>'
+             f'<a class="emp-t" href="{L.app}#simuladores"><b>Intrinsic value</b><span>{L.t("Calcula quanto a ação pode valer com seis métodos.", "Work out what the share could be worth with six methods.")}</span></a>'
+             f'<a class="emp-t" href="{L.app}#portfolio"><b>{L.t("Juntar ao portfólio", "Add to portfolio")}</b><span>{L.t("Regista a compra e cria um alerta de preço.", "Log the purchase and set a price alert.")}</span></a></div></section>')
+    outros = [x for x in EMPRESAS if x[4] == grp and x[0] != sym]
+    rel = (f'<section class="sec"><h2>{L.t("Outras empresas", "Other companies")}</h2><div class="chips">' + ''.join(f'<a href="../{x[1]}/">{e(x[2])}</a>' for x in outros)
+           + f'<a href="../">{L.t("Ver todas →", "See all →")}</a></div></section>')
+    body = hero + f'<main class="wrap">{bars}{news}{tools}{rel}{cta(L)}</main><script>{EMP_JS}</script>'
+    ld = [{'@context': 'https://schema.org', '@type': 'Corporation', 'name': nome, 'tickerSymbol': sym, 'description': desc, 'url': canon},
+          {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+              {'@type': 'ListItem', 'position': 1, 'name': L.t('Início', 'Home'), 'item': L.app},
+              {'@type': 'ListItem', 'position': 2, 'name': L.t('Ações', 'Stocks'), 'item': f'{SITE}{L.root}{L.t("acoes", "stocks")}/'},
+              {'@type': 'ListItem', 'position': 3, 'name': nome, 'item': canon}]}]
+    return titulo, metad, canon, body, ld
+
+
+def gerar_empresas(L, dados, escrever, assets, en_days, hoje_iso):
+    if not EMPRESAS: return []
+    dias = dados.get('dias') or [dados['hoje']]
+    info = empresas_info(dias)
+    pasta = L.t('acoes', 'stocks')
+    pags = []
+    for emp in EMPRESAS:
+        a = {'pt-PT': f'{SITE}/acoes/{emp[1]}/', 'en': f'{SITE}/en/stocks/{emp[1]}/'}
+        t, d, c, b, ld = pagina_empresa(L, emp, info[emp[0]], None, en_days, a)
+        escrever(f'{L.root}{pasta}/{emp[1]}/index.html', base(L, t, d, c, b, ld, assets, '../../', a))
+        pags.append((f'{L.root}{pasta}/{emp[1]}/', hoje_iso, 'daily', '0.7', a))
+    def card(x):
+        h = sorted(info[x[0]]['hist'].items())
+        v = h[-1][1] if h else None
+        ch = f'<span class="chg {cls(v)}">{"▲" if v > 0 else "▼" if v < 0 else "•"} {L.pct(v)}</span>' if v is not None else ''
+        return f'<a class="card" href="{x[1]}/"><span class="emp-sym">{e(x[0])}</span><b>{e(x[2])}</b><span>{e(x[6] if L.en else x[5])}</span>{ch}</a>'
+    grupos = ''
+    for g, lab in (('psi', L.t('PSI · Bolsa de Lisboa', 'PSI · Lisbon Stock Exchange')), ('eua', L.t('Gigantes dos EUA', 'US giants'))):
+        grupos += f'<h2 class="lt">{lab}</h2><div class="cards">' + ''.join(card(x) for x in EMPRESAS if x[4] == g) + '</div>'
+    hero = (f'<section class="hero"><div class="wrap"><nav class="crumbs" aria-label="{L.t("Caminho", "Breadcrumb")}"><a href="{L.app}">{L.t("Início", "Home")}</a>›<span>{L.t("Ações", "Stocks")}</span></nav>'
+            f'<span class="kicker">{len(EMPRESAS)} {L.t("empresas", "companies")}</span><h1>{L.t("Ações: as empresas que acompanhamos", "Stocks: the companies we follow")}</h1>'
+            f'<p class="lead">{L.t("As maiores empresas portuguesas e americanas, com o último fecho e as notícias que as mexem.", "The biggest Portuguese and US companies, with their latest close and the news moving them.")}</p></div></section>')
+    a = {'pt-PT': f'{SITE}/acoes/', 'en': f'{SITE}/en/stocks/'}
+    escrever(f'{L.root}{pasta}/index.html', base(L, L.t('Ações portuguesas e americanas: notícias e fecho | Daily Alpha', 'Portuguese and US stocks: news and latest close | Daily Alpha'),
+             L.t('As ações do PSI e as maiores empresas dos EUA, com o último fecho e as notícias que as mexem, explicadas para principiantes.', 'PSI stocks and the biggest US companies, with their latest close and the news moving them, explained for beginners.'),
+             f'{SITE}{L.root}{pasta}/', hero + f'<main class="wrap">{grupos}{cta(L)}</main>', [], assets, '../', a))
+    pags.append((f'{L.root}{pasta}/', hoje_iso, 'daily', '0.7', a))
+    return pags
 
 def gerar_lang(L, dados, out, assets, escrever=None):
     """Gera as páginas de uma língua. Devolve [(caminho, data, freq, prioridade, alternativa)]."""
@@ -739,6 +998,7 @@ def gerar_lang(L, dados, out, assets, escrever=None):
         a = alt_term(t['orig'])
         escrever(f'{out}{L.root}{L.glos}/{s}/index.html', base(L, titulo, desc, canon, hero + f'<main class="wrap">{facts}{news}{rel}{cta(L)}</main>', ld, assets, '../../', a))
         paginas.append((f'{L.root}{L.glos}/{s}/', iso, 'monthly', '0.6', a))
+    paginas += gerar_empresas(L, dados, lambda path, txt: escrever(f'{out}{path}', txt), assets, en_days, hoje_iso)
     return paginas
 
 

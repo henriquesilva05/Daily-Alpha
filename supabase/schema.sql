@@ -59,3 +59,62 @@ create policy "Trocar a própria foto" on storage.objects for update to authenti
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 create policy "Apagar a própria foto" on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- ============ Alertas de preço (dezembro de 2026) ============
+-- Alertas de preço: cada pessoa só vê e mexe nos seus.
+create table if not exists public.price_alerts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  symbol text not null check (char_length(symbol) between 1 and 20),
+  name text check (char_length(name) <= 120),
+  exchange text check (char_length(exchange) <= 60),
+  currency text check (char_length(currency) <= 10),
+  kind text not null check (kind in ('above','below','move')),
+  target numeric not null check (target > 0),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  last_checked timestamptz,
+  triggered_at timestamptz,
+  triggered_price numeric,
+  seen boolean not null default true
+);
+create index if not exists price_alerts_active_idx on public.price_alerts (active, last_checked);
+create index if not exists price_alerts_user_idx on public.price_alerts (user_id);
+alter table public.price_alerts enable row level security;
+drop policy if exists "alertas: ver os meus" on public.price_alerts;
+create policy "alertas: ver os meus" on public.price_alerts for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "alertas: criar os meus" on public.price_alerts;
+create policy "alertas: criar os meus" on public.price_alerts for insert to authenticated
+  with check (user_id = (select auth.uid()) and (select count(*) from public.price_alerts a where a.user_id = (select auth.uid()) and a.active) < 20);
+drop policy if exists "alertas: mudar os meus" on public.price_alerts;
+create policy "alertas: mudar os meus" on public.price_alerts for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "alertas: apagar os meus" on public.price_alerts;
+create policy "alertas: apagar os meus" on public.price_alerts for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Aparelhos onde a pessoa aceitou receber notificações.
+create table if not exists public.push_subs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  endpoint text not null unique check (char_length(endpoint) <= 800),
+  p256dh text not null check (char_length(p256dh) <= 200),
+  auth text not null check (char_length(auth) <= 100),
+  lang text default 'pt',
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user_idx on public.push_subs (user_id);
+alter table public.push_subs enable row level security;
+drop policy if exists "push: ver os meus" on public.push_subs;
+create policy "push: ver os meus" on public.push_subs for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "push: criar os meus" on public.push_subs;
+create policy "push: criar os meus" on public.push_subs for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists "push: mudar os meus" on public.push_subs;
+create policy "push: mudar os meus" on public.push_subs for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "push: apagar os meus" on public.push_subs;
+create policy "push: apagar os meus" on public.push_subs for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Controlo interno da verificação (só o servidor lá chega).
+create table if not exists public.alert_runs (id int primary key, last_run timestamptz);
+insert into public.alert_runs (id, last_run) values (1, null) on conflict (id) do nothing;
+alter table public.alert_runs enable row level security;
+drop index if exists push_subs_endpoint_key; alter table public.push_subs drop constraint if exists push_subs_endpoint_key;
+create unique index if not exists push_subs_user_endpoint_idx on public.push_subs (user_id, endpoint);

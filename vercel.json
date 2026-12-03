@@ -12,6 +12,19 @@
           "value": "strict-origin-when-cross-origin"
         }
       ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -78,6 +91,38 @@
     {
       "source": "/en/glossary/:slug/",
       "destination": "/api/paginas?p=en/glossary/:slug"
+    },
+    {
+      "source": "/acoes",
+      "destination": "/api/paginas?p=acoes"
+    },
+    {
+      "source": "/acoes/",
+      "destination": "/api/paginas?p=acoes"
+    },
+    {
+      "source": "/acoes/:slug",
+      "destination": "/api/paginas?p=acoes/:slug"
+    },
+    {
+      "source": "/acoes/:slug/",
+      "destination": "/api/paginas?p=acoes/:slug"
+    },
+    {
+      "source": "/en/stocks",
+      "destination": "/api/paginas?p=en/stocks"
+    },
+    {
+      "source": "/en/stocks/",
+      "destination": "/api/paginas?p=en/stocks"
+    },
+    {
+      "source": "/en/stocks/:slug",
+      "destination": "/api/paginas?p=en/stocks/:slug"
+    },
+    {
+      "source": "/en/stocks/:slug/",
+      "destination": "/api/paginas?p=en/stocks/:slug"
     },
     {
       "source": "/sitemap-noticias.xml",
