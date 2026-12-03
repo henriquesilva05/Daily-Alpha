@@ -137,5 +137,6 @@ alter table public.alert_runs add column if not exists news_last_day date;
 
 -- Envio: de 10 em 10 minutos entre as 8h e as 11h59 UTC; a função só envia uma vez por dia,
 -- depois das 9h25 de Lisboa e quando as notícias de hoje já estão guardadas.
--- select cron.schedule('daily-alpha-noticias-push', '*/10 8-11 * * *',
---   $$select net.http_get('https://www.dailyalpha.pt/api/alerts?action=news-send')$$);
+grant select on public.site_content to service_role;
+select cron.schedule('daily-alpha-noticias-push', '*/10 8-11 * * *',
+  $$select net.http_get('https://www.dailyalpha.pt/api/alerts?action=news-send')$$);
