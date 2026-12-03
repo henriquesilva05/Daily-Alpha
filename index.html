@@ -7197,4 +7197,56 @@ body.da-capa #lead .lead-link{display:none}
     return fetch(dayUrl(hoje.data),{method:'HEAD',cache:'no-store'}).then(function(r){temPagina=r.ok},function(){temPagina=false})})
   .then(function(){if(!hoje)return;var n=0,iv=setInterval(function(){n++;monta();if(feito||n>75)clearInterval(iv)},200)}).catch(function(){});
 })();</script>
+<style id="da-newspush-css">
+.np-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px 20px}
+.np-card>div{flex:1 1 240px}.np-card h2{margin:0;font:800 clamp(19px,2.6vw,22px)/1.2 var(--f-display)}.np-card p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.np-ic{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#f59e0b,#ea580c)}
+.np-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:999px;border:0;cursor:pointer;font:700 15px/1 inherit;font-family:inherit;color:#fff;background:var(--accent);white-space:nowrap}
+.np-btn[disabled]{opacity:.6;cursor:default}
+.np-on{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.np-on b{display:inline-flex;align-items:center;gap:6px;color:var(--up,#0f8a5f);font-size:15px}
+.np-off{border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;padding:6px}
+.np-note{flex-basis:100%;margin:0!important;font-size:14px!important}
+</style>
+<script id="da-newspush-js">(function(){
+  var EN=window.DA_LANG==='en';function L(a,b){return EN?b:a}
+  if(/claude|artifact/.test(location.hostname)&&!window.__NP_TEST)return;
+  var OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  var IOS=/iphone|ipad|ipod/i.test(navigator.userAgent),STAND=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(!OK&&!(IOS&&!STAND))return;
+  var ICO='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
+  function flag(v){try{if(v===undefined)return localStorage.getItem('da_newspush')==='1';if(v)localStorage.setItem('da_newspush','1');else localStorage.removeItem('da_newspush')}catch(e){return false}}
+  function track(n){try{if(window.daTrack)window.daTrack(n,{})}catch(e){}}
+  function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');var p=s.length%4?4-s.length%4:0,r=atob(s+'='.repeat(p)),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+  function reg(){return navigator.serviceWorker.register('/sw.js').then(function(){return navigator.serviceWorker.ready})}
+  function post(a,body){return fetch('/api/alerts?action='+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+  function subscribe(){
+    return Notification.requestPermission().then(function(p){if(p!=='granted')return p;
+      return Promise.all([reg(),fetch('/api/alerts?action=key').then(function(r){return r.json()})]).then(function(x){var r=x[0],key=x[1].publicKey;if(!key)throw 0;
+        return r.pushManager.getSubscription().then(function(s){return s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(key)})})})
+      .then(function(sub){var j=sub.toJSON();return post('news-sub',{endpoint:j.endpoint,keys:j.keys,lang:EN?'en':'pt'})}).then(function(){flag(true);track('noticias_push_on');return 'on'})})
+    .catch(function(){return 'error'})}
+  function unsubscribe(){return reg().then(function(r){return r.pushManager.getSubscription()}).then(function(s){flag(false);track('noticias_push_off');if(s)return post('news-unsub',{endpoint:s.endpoint})}).catch(function(){flag(false)})}
+  function state(){if(!OK)return 'ios';var p=Notification.permission;if(p==='denied')return 'denied';return flag()&&p==='granted'?'on':'off'}
+  function html(st,msg){
+    var h='<span class="np-ic">'+ICO+'</span><div><h2>'+L('Recebe as notícias todas as manhãs','Get the news every morning')+'</h2><p>'+L('Uma notificação por dia, por volta das 9h30, com o resumo do mercado. Sem conta, e desligas quando quiseres.','One notification a day, around 9:30am (Lisbon), with the market summary. No account needed, and you can turn it off any time.')+'</p></div>';
+    if(st==='on')h+='<div class="np-on"><b>✓ '+L('Notificações ativas','Notifications on')+'</b><button type="button" class="np-off" data-np-off>'+L('Desligar','Turn off')+'</button></div>';
+    else if(st==='ios')h+='<button type="button" class="np-btn" data-install>'+L('Instalar a app primeiro','Install the app first')+'</button><p class="np-note">'+L('No iPhone, as notificações só funcionam com a app instalada no ecrã principal. Depois abre-a pelo ícone e ativa aqui.','On iPhone, notifications only work with the app on your Home Screen. Then open it from the icon and turn them on here.')+'</p>';
+    else if(st!=='denied')h+='<button type="button" class="np-btn" data-np-on>'+L('Ativar notificações','Turn on notifications')+'</button>';
+    if(st==='denied')h+='<p class="np-note">'+L('As notificações estão bloqueadas neste browser. Para as ativares, abre as definições do site (o cadeado ao lado do endereço) e permite as notificações.','Notifications are blocked in this browser. To turn them on, open the site settings (the padlock next to the address) and allow notifications.')+'</p>';
+    if(msg)h+='<p class="np-note">'+msg+'</p>';
+    return h}
+  function draw(msg){var c=document.getElementById('np-card');if(c)c.innerHTML=html(state(),msg)}
+  function place(){if(document.getElementById('np-card'))return true;
+    var ig=document.querySelector('#view-news .ig-card');if(!ig)return false;
+    var c=document.createElement('section');c.className='capa-sec np-card';c.id='np-card';c.setAttribute('aria-label',L('Notificação diária','Daily notification'));
+    ig.insertAdjacentElement('beforebegin',c);draw();return true}
+  // confirma no servidor quem já tinha ativado (por exemplo depois de limpar dados)
+  function resync(){if(!OK||!flag()||Notification.permission!=='granted')return;navigator.serviceWorker.getRegistration().then(function(r){return r&&r.pushManager.getSubscription()}).then(function(s){if(s){var j=s.toJSON();post('news-sub',{endpoint:j.endpoint,keys:j.keys,lang:EN?'en':'pt'}).catch(function(){})}else{flag(false);draw()}}).catch(function(){})}
+  document.addEventListener('click',function(e){var on=e.target.closest&&e.target.closest('[data-np-on]'),off=e.target.closest&&e.target.closest('[data-np-off]');
+    if(on){on.disabled=true;on.textContent=L('A ativar…','Turning on…');subscribe().then(function(r){draw(r==='error'?L('Não foi possível ativar. Tenta outra vez daqui a pouco.','Couldn’t turn them on. Please try again shortly.'):'')});return}
+    if(off){off.disabled=true;unsubscribe().then(function(){draw()})}});
+  function start(){if(place()){resync();return}var n=0,t=setInterval(function(){if(place()||++n>60){clearInterval(t);resync()}},500)}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();</script>
 </body></html>

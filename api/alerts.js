@@ -1,6 +1,10 @@
 // Alertas de preço.
 //   GET /api/alerts?action=key   -> chave pública para as notificações (Web Push)
 //   GET /api/alerts?action=check -> verifica os alertas ativos e envia as notificações
+//   POST /api/alerts?action=news-sub   -> ativa a notificação diária das notícias (sem conta)
+//   POST /api/alerts?action=news-unsub -> desativa-a
+//   GET  /api/alerts?action=news-send  -> envia a notificação do dia (chamada pelo pg_cron;
+//        só envia uma vez por dia, depois das 9h25 de Lisboa e com as notícias de hoje já guardadas)
 // A verificação é chamada de 20 em 20 minutos pelo Supabase (pg_cron) e tem um travão
 // interno de 10 minutos, por isso chamá-la mais vezes não gasta pedidos ao Twelve Data.
 // A chave privada das notificações é derivada da SUPABASE_SERVICE_ROLE_KEY (não é preciso
@@ -104,6 +108,79 @@ async function check() {
   return { alerts: alerts.length, symbols: pick.length, fired, sent };
 }
 
+
+/* ---------- notificação diária das notícias ---------- */
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|push\.microsoft\.com)$/;
+
+function validSub(b) {
+  if (!b || typeof b !== 'object') return null;
+  const ep = String(b.endpoint || ''), k = b.keys || {};
+  let u; try { u = new URL(ep); } catch (_) { return null; }
+  if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname) || ep.length > 800) return null;
+  const p256dh = String(k.p256dh || ''), auth = String(k.auth || '');
+  if (!/^[A-Za-z0-9_-]{40,200}$/.test(p256dh) || !/^[A-Za-z0-9_-]{10,60}$/.test(auth)) return null;
+  return { endpoint: ep, p256dh, auth, lang: b.lang === 'en' ? 'en' : 'pt' };
+}
+
+function lisbonNow() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, mins: +parts.hour * 60 + +parts.minute };
+}
+
+function cut(t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t; }
+
+function newsMessage(day, lang) {
+  const en = lang === 'en' && day.en && day.en.resumo;
+  const d = new Date(day.data + 'T12:00:00Z');
+  const mPT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const mEN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return en
+    ? { title: `☕ Today’s market news · ${d.getUTCDate()} ${mEN[d.getUTCMonth()]}`, body: cut(day.en.resumo, 170), url: `${SITE}/en/news/${day.data}/?source=push`, tag: 'da-news' }
+    : { title: `☕ As notícias de hoje · ${d.getUTCDate()} ${mPT[d.getUTCMonth()]}`, body: cut(day.resumo, 170), url: `${SITE}/noticias/${day.data}/?source=push`, tag: 'da-news' };
+}
+
+async function newsSend(force) {
+  const now = lisbonNow();
+  if (!force && (now.mins < 9 * 60 + 25 || now.mins > 12 * 60 + 30)) return { skipped: 'hora' };
+  const runs = await db('alert_runs?id=eq.1&select=news_last_day');
+  if (!force && runs && runs[0] && runs[0].news_last_day === now.day) return { skipped: 'ja_enviado' };
+  const rows = await db("site_content?key=eq.news&select=data");
+  const day = rows && rows[0] && rows[0].data && rows[0].data.dias && rows[0].data.dias[0];
+  if (!day || day.data !== now.day) return { skipped: 'sem_noticias_de_hoje' };
+  const keys = vapid();
+  if (!keys) return { error: 'no_key' };
+  // marca primeiro, para duas chamadas seguidas não enviarem duas vezes
+  if (!force) {
+    const claim = await db(`alert_runs?id=eq.1&or=(news_last_day.is.null,news_last_day.neq.${now.day})`, { method: 'PATCH', body: JSON.stringify({ news_last_day: now.day }) });
+    if (!claim || !claim.length) return { skipped: 'ja_enviado' };
+  }
+  webpush.setVapidDetails(SITE, keys.publicKey, keys.privateKey);
+  const msg = { pt: JSON.stringify(newsMessage(day, 'pt')), en: JSON.stringify(newsMessage(day, 'en')) };
+  let sent = 0, gone = 0, failed = 0, from = 0;
+  for (;;) {
+    const subs = await db(`news_subs?select=id,endpoint,p256dh,auth,lang&order=id.asc&id=gt.${from}&limit=200`);
+    if (!subs.length) break;
+    from = subs[subs.length - 1].id;
+    await Promise.all(subs.map(async s => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, msg[s.lang] || msg.pt, { TTL: 6 * 3600, urgency: 'normal', topic: 'da-news' });
+        sent++;
+      } catch (e) {
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) { gone++; await db(`news_subs?id=eq.${s.id}`, { method: 'DELETE' }).catch(() => {}); }
+        else failed++;
+      }
+    }));
+    if (subs.length < 200) break;
+  }
+  return { day: day.data, sent, gone, failed };
+}
+
+async function readBody(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch (_) { return null; } }
+  return null;
+}
+
 export default async function handler(req, res) {
   const action = req.query.action;
   if (action === 'key') {
@@ -116,6 +193,30 @@ export default async function handler(req, res) {
   if (action === 'check') {
     res.setHeader('Cache-Control', 'no-store');
     try { res.status(200).json(await check()); } catch (e) { res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
+    return;
+  }
+  if (action === 'news-sub' || action === 'news-unsub') {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== 'POST') { res.status(405).json({ error: 'method' }); return; }
+    try {
+      const b = await readBody(req);
+      if (action === 'news-unsub') {
+        const ep = b && String(b.endpoint || '');
+        if (!ep || ep.length > 800) { res.status(400).json({ error: 'bad_request' }); return; }
+        await db(`news_subs?endpoint=eq.${encodeURIComponent(ep)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+        res.status(200).json({ ok: true });
+        return;
+      }
+      const sub = validSub(b);
+      if (!sub) { res.status(400).json({ error: 'bad_subscription' }); return; }
+      await db('news_subs?on_conflict=endpoint', { method: 'POST', body: JSON.stringify(sub), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+      res.status(200).json({ ok: true });
+    } catch (e) { res.status(500).json({ error: 'db' }); }
+    return;
+  }
+  if (action === 'news-send') {
+    res.setHeader('Cache-Control', 'no-store');
+    try { res.status(200).json(await newsSend(false)); } catch (e) { res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
     return;
   }
   res.status(400).json({ error: 'bad_request' });

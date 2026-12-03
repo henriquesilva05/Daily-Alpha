@@ -118,3 +118,24 @@ insert into public.alert_runs (id, last_run) values (1, null) on conflict (id) d
 alter table public.alert_runs enable row level security;
 drop index if exists push_subs_endpoint_key; alter table public.push_subs drop constraint if exists push_subs_endpoint_key;
 create unique index if not exists push_subs_user_endpoint_idx on public.push_subs (user_id, endpoint);
+
+-- ============================================================
+-- Notificação diária "As notícias de hoje estão prontas" (sem conta)
+-- Só a função /api/alerts (com a service role) lê e escreve nesta tabela.
+-- ============================================================
+create table if not exists public.news_subs (
+  id bigint generated always as identity primary key,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  lang text not null default 'pt',
+  created_at timestamptz not null default now()
+);
+alter table public.news_subs enable row level security;
+grant select, insert, update, delete on public.news_subs to service_role;
+alter table public.alert_runs add column if not exists news_last_day date;
+
+-- Envio: de 10 em 10 minutos entre as 8h e as 11h59 UTC; a função só envia uma vez por dia,
+-- depois das 9h25 de Lisboa e quando as notícias de hoje já estão guardadas.
+-- select cron.schedule('daily-alpha-noticias-push', '*/10 8-11 * * *',
+--   $$select net.http_get('https://www.dailyalpha.pt/api/alerts?action=news-send')$$);
