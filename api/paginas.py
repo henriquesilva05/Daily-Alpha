@@ -267,6 +267,18 @@ a.day:hover{border-color:var(--accent);transform:translateY(-2px)}
 .hm-c{border-radius:10px;padding:8px 6px;text-align:center;display:grid;gap:1px;font-variant-numeric:tabular-nums}
 .hm-c b{font:800 13px/1.2 var(--f-d)}.hm-c span{font-size:12.5px;font-weight:700}
 .hm .src{margin-top:8px!important}
+.ig-link{display:inline-flex;align-items:center;gap:5px;vertical-align:middle}
+.ig-badge{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 110%,#fdf497 0%,#fd5949 40%,#d6249f 65%,#285aeb 100%)}
+.ig-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:999px;color:#fff!important;font-weight:700;font-size:14.5px;text-decoration:none;white-space:nowrap;background:linear-gradient(90deg,#f58529,#dd2a7b 50%,#8134af)}
+.cta-act{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+@media (max-width:700px){.cta-act{flex-direction:row;flex-wrap:wrap}}
+.ig-end{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0%,#3b1a5a 0%,#0c1524 65%);color:#fff;z-index:6}
+.ig-end .ig-x{position:absolute;top:22px;right:14px}
+.ig-end .ig-mid{margin:auto 0;padding:0 30px;display:grid;justify-items:center;text-align:center;gap:12px}
+.ig-end .ig-badge{width:76px;height:76px;border-radius:24px}
+.ig-end h2{margin:4px 0 0;font:800 28px/1.15 var(--f-d);color:#fff}.ig-end p{margin:0;color:rgba(255,255,255,.85);font-size:16px;max-width:30ch}
+.ig-end .ig-nav{display:flex;justify-content:space-between;padding:16px 18px 20px}
+.ig-end .ig-nav button{background:rgba(255,255,255,.15);border:0;color:#fff;height:44px;border-radius:999px;padding:0 18px;font:700 15px var(--f-b);cursor:pointer}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 '''
 
@@ -292,9 +304,10 @@ function show(){cancelAnimationFrame(raf);const p=P[i],m=MO[p.humor]||MO.neutro,
  const bar=document.querySelectorAll("#sheet .bars i")[i];acc=0;paused=false;
  if(reduce){bar.style.width="100%";return}t0=performance.now();
  const tick=n=>{if(!paused){const e=acc+(n-t0);bar.style.width=Math.min(100,e/DUR*100)+"%";if(e>=DUR){next();return}}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
-function open(k){i=k||0;last=document.activeElement;$("#sv").hidden=false;document.body.style.overflow="hidden";show();setTimeout(()=>{const x=$("#sheet .x");x&&x.focus()},30)}
+function open(k){E=0;i=k||0;last=document.activeElement;$("#sv").hidden=false;document.body.style.overflow="hidden";show();setTimeout(()=>{const x=$("#sheet .x");x&&x.focus()},30)}
 function close(){cancelAnimationFrame(raf);$("#sv").hidden=true;document.body.style.overflow="";if(last)last.focus()}
-function next(){if(i<P.length-1){i++;show()}else close()}function prev(){if(i>0)i--;show()}
+let E=0;function next(){if(E){close();return}if(i<P.length-1){i++;show()}else{E=1;cancelAnimationFrame(raf);end()}}function prev(){if(E){E=0;show();return}if(i>0)i--;show()}
+function end(){$("#sheet").innerHTML='<div class="ig-end"><div class="bars">'+P.map(()=>'<span class="done"><i></i></span>').join("")+'</div><button class="x ig-x" data-close aria-label="'+X.close+'">✕</button><div class="ig-mid"><span class="ig-badge">'+X.igIcon+'</span><h2>'+X.igT+'</h2><p>'+X.igP+'</p><a class="ig-btn" href="https://www.instagram.com/dailyalpha.app/" target="_blank" rel="noopener">'+X.igS+' '+X.igB+'</a></div><div class="ig-nav"><button data-prev>‹ '+X.back+'</button><button data-close>'+X.close+'</button></div></div>'}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-story],[data-close],[data-next],[data-prev]");if(!t){if(e.target.id==="sv")close();return}
  if(t.hasAttribute("data-close"))close();else if(t.hasAttribute("data-next"))next();else if(t.hasAttribute("data-prev"))prev();else open(+t.dataset.story)});
 document.addEventListener("keydown",e=>{if($("#sv").hidden)return;if(e.key==="Escape")close();else if(e.key==="ArrowRight")next();else if(e.key==="ArrowLeft")prev()});
@@ -401,6 +414,11 @@ def dia_en(dia):
     return d
 
 
+IG_URL = 'https://www.instagram.com/dailyalpha.app/'
+IG_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
+IG_BIG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
+
+
 def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in jsonld)
     alts = ''
@@ -437,7 +455,7 @@ def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
 </div></header>
 {body}
 <footer class="foot"><div class="wrap"><p>{L.t('O Daily Alpha resume notícias públicas para fins educativos e não é aconselhamento financeiro.', 'Daily Alpha summarises public news for educational purposes and is not financial advice.')}</p>
-<p><a href="{L.app}">{L.t('Início', 'Home')}</a> · <a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a> · <a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a> · <a href="{SITE}/privacidade.html">{L.t('Privacidade', 'Privacy')}</a></p></div></footer>
+<p><a href="{L.app}">{L.t('Início', 'Home')}</a> · <a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a> · <a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a> · <a href="{SITE}/privacidade.html">{L.t('Privacidade', 'Privacy')}</a> · <a class="ig-link" href="{IG_URL}" target="_blank" rel="noopener">{IG_SVG}@dailyalpha.app</a></p></div></footer>
 </body></html>
 '''
 
@@ -445,7 +463,7 @@ def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
 def cta(L):
     return (f'<section class="cta"><div><h2>{L.t("Acompanha a bolsa todos os dias", "Follow the markets every day")}</h2><p>{L.t("Tudo explicado de forma simples, num só sítio. É gratuito.", "Everything explained simply, in one place. It’s free.")}</p>'
             f'<ul><li>{L.t("Notícias do dia", "Daily news")}</li><li>{L.t("O teu portfólio", "Your portfolio")}</li><li>{L.t("Gráficos de ações", "Stock charts")}</li><li>Intrinsic value</li></ul></div>'
-            f'<a class="btn" href="{L.app}">{L.t("Abrir o Daily Alpha →", "Open Daily Alpha →")}</a></section>')
+            f'<div class="cta-act"><a class="btn" href="{L.app}">{L.t("Abrir o Daily Alpha →", "Open Daily Alpha →")}</a><a class="ig-btn" href="{IG_URL}" target="_blank" rel="noopener">{IG_SVG} {L.t("Seguir no Instagram", "Follow on Instagram")}</a></div></section>')
 
 
 def humor_box(L, posts):
@@ -536,7 +554,9 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
         return f'<a class="btn" href="../{dd}/">{lab}</a>' if existe(dd) else f'<span class="btn" style="opacity:.45">{lab}</span>'
     txt = {'up': L.t('Sobe', 'Up'), 'down': L.t('Desce', 'Down'), 'flat': L.t('Atenção', 'Watch'), 'of': L.t('de', 'of'), 'close': L.t('Fechar', 'Close'),
            'prev': L.t('Anterior', 'Previous'), 'next': L.t('Seguinte', 'Next'), 'prevN': L.t('Notícia anterior', 'Previous story'), 'nextN': L.t('Notícia seguinte', 'Next story'),
-           'why': L.t('O que é que isto significa?', 'What does this mean?'), 'src': L.t('Fonte:', 'Source:')}
+           'why': L.t('O que é que isto significa?', 'What does this mean?'), 'src': L.t('Fonte:', 'Source:'), 'back': L.t('Voltar', 'Back'),
+           'igT': L.t('Gostaste?', 'Enjoyed it?'), 'igP': L.t('Segue-nos no Instagram e recebe as notícias do dia em histórias, todas as manhãs.', 'Follow us on Instagram and get the day’s news as stories, every morning.'),
+           'igB': L.t('Seguir @dailyalpha.app', 'Follow @dailyalpha.app'), 'igS': IG_SVG, 'igIcon': IG_BIG}
     pj = [dict({k: p.get(k) for k in ('cat', 'titulo', 'texto', 'explica', 'humor', 'tickers', 'fonte')}, catL=L.cat(p['cat'])) for p in posts]
     body = (hero + f'<main class="wrap"><div class="mk" aria-label="{L.t("Mercados", "Markets")}">{tiles}</div>'
             + mapa_html(L, dia) + f''

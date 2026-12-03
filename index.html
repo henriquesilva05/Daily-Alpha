@@ -789,7 +789,7 @@ window.DA_ANALYTICS={clarityId:'z2qqm1ps1g',posthogKey:'phc_pPBkjex6jEQVFkYCtWsx
 
   <footer>
     O Daily Alpha resume notícias públicas para fins educativos e não é aconselhamento financeiro. As ilustrações são geradas a partir do tema de cada notícia. Os valores podem mudar ao longo do dia; confirma sempre na fonte antes de decidir.
-    <nav class="foot-links" aria-label="Mais conteúdos"><a href="/noticias/">Arquivo de notícias</a><a href="/glossario/">Glossário da bolsa</a></nav>
+    <nav class="foot-links" aria-label="Mais conteúdos"><a href="/noticias/">Arquivo de notícias</a><a href="/glossario/">Glossário da bolsa</a><a class="ig-link" href="https://www.instagram.com/dailyalpha.app/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>@dailyalpha.app</a></nav>
   </footer>
 </div>
 
@@ -4167,7 +4167,7 @@ window.__daNews=function(){
   /* ---------- Histórias ---------- */
   var sv={list:[],i:0,timer:null,start:0,paused:false,elapsed:0,DUR:9000};
   function openStories(fromIdx,cat){
-    var dia=curDia();if(!dia)return;
+    sv.end=0;var dia=curDia();if(!dia)return;
     var posts=(dia.posts||[]).map(function(p,i){var c={};for(var k in p)c[k]=p[k];c._i=i;return c});
     sv.list=cat?posts.filter(function(p){return p.cat===cat}):posts;
     sv.i=0;if(fromIdx!=null){for(var j=0;j<sv.list.length;j++)if(sv.list[j]._i===+fromIdx)sv.i=j}
@@ -4193,8 +4193,8 @@ window.__daNews=function(){
     sv.start=performance.now();
     (function tick(now){if(!sv.paused){var e=sv.elapsed+(now-sv.start);if(bar)bar.style.width=Math.min(100,e/sv.DUR*100)+'%';if(e>=sv.DUR){nextStory();return}}sv.timer=requestAnimationFrame(tick)})(sv.start);
   }
-  function nextStory(){if(sv.i<sv.list.length-1){sv.i++;showStory()}else closeStories()}
-  function prevStory(){if(sv.i>0){sv.i--;showStory()}else showStory()}
+  function nextStory(){if(sv.end){sv.end=0;closeStories();return}if(sv.i<sv.list.length-1){sv.i++;showStory()}else if(window.daStoryEnd){sv.end=1;stopTimer();window.daStoryEnd($('sheet'))}else closeStories()}
+  function prevStory(){if(sv.end){sv.end=0;showStory();return}if(sv.i>0){sv.i--;showStory()}else showStory()}
   function pause(on){if(reduce)return;if(on&&!sv.paused){sv.elapsed+=performance.now()-sv.start;sv.paused=true}else if(!on&&sv.paused){sv.start=performance.now();sv.paused=false}}
 
   document.addEventListener('click',function(e){
@@ -4421,7 +4421,7 @@ window.__daNews=function(){
   /* ---------- Histórias ---------- */
   var sv={list:[],i:0,timer:null,start:0,paused:false,elapsed:0,DUR:9000};
   function openStories(fromIdx,cat){
-    var dia=curDia();if(!dia)return;
+    sv.end=0;var dia=curDia();if(!dia)return;
     var posts=(dia.posts||[]).map(function(p,i){var c={};for(var k in p)c[k]=p[k];c._i=i;return c});
     sv.list=cat?posts.filter(function(p){return p.cat===cat}):posts;
     sv.i=0;if(fromIdx!=null){for(var j=0;j<sv.list.length;j++)if(sv.list[j]._i===+fromIdx)sv.i=j}
@@ -4447,8 +4447,8 @@ window.__daNews=function(){
     sv.start=performance.now();
     (function tick(now){if(!sv.paused){var e=sv.elapsed+(now-sv.start);if(bar)bar.style.width=Math.min(100,e/sv.DUR*100)+'%';if(e>=sv.DUR){nextStory();return}}sv.timer=requestAnimationFrame(tick)})(sv.start);
   }
-  function nextStory(){if(sv.i<sv.list.length-1){sv.i++;showStory()}else closeStories()}
-  function prevStory(){if(sv.i>0){sv.i--;showStory()}else showStory()}
+  function nextStory(){if(sv.end){sv.end=0;closeStories();return}if(sv.i<sv.list.length-1){sv.i++;showStory()}else if(window.daStoryEnd){sv.end=1;stopTimer();window.daStoryEnd($('sheet'))}else closeStories()}
+  function prevStory(){if(sv.end){sv.end=0;showStory();return}if(sv.i>0){sv.i--;showStory()}else showStory()}
   function pause(on){if(reduce)return;if(on&&!sv.paused){sv.elapsed+=performance.now()-sv.start;sv.paused=true}else if(!on&&sv.paused){sv.start=performance.now();sv.paused=false}}
 
   document.addEventListener('click',function(e){
@@ -6693,6 +6693,21 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
 .iv-ex summary{cursor:pointer;font-weight:700}
 .iv-ex dl{margin:10px 0 0;display:grid;gap:4px}.iv-ex dt{font-weight:700;margin-top:8px}.iv-ex dd{margin:0;color:var(--muted)}
 @media (max-width:560px){.iv-row{grid-template-columns:1fr 76px}.iv-row .lb{grid-column:1/-1}.iv-row .tr{grid-column:1}}
+
+.ig-link{display:inline-flex;align-items:center;gap:6px}
+.ig-badge{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 30% 110%,#fdf497 0%,#fd5949 40%,#d6249f 65%,#285aeb 100%)}
+.ig-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 20px;border-radius:999px;color:#fff!important;font-weight:700;text-decoration:none;white-space:nowrap;background:linear-gradient(90deg,#f58529,#dd2a7b 50%,#8134af)}
+.ig-btn:hover{filter:brightness(1.07)}
+.ig-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px 20px}
+.ig-card>div{flex:1 1 240px}.ig-card h2{margin:0;font:800 clamp(19px,2.6vw,22px)/1.2 var(--f-display)}.ig-card p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.ig-end{position:absolute;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 0%,#3b1a5a 0%,#0c1524 65%);color:#fff;z-index:5}
+.ig-end .sbars{padding:12px 12px 0}
+.ig-end .ig-x{position:absolute;top:22px;right:14px}
+.ig-end .ig-mid{margin:auto 0;padding:0 30px;display:grid;justify-items:center;text-align:center;gap:12px}
+.ig-end .ig-badge{width:76px;height:76px;border-radius:24px}
+.ig-end h2{margin:4px 0 0;font:800 28px/1.15 var(--f-display);color:#fff}.ig-end p{margin:0;color:rgba(255,255,255,.85);font-size:16px;max-width:30ch}
+.ig-end .ig-nav{display:flex;justify-content:space-between;padding:16px 18px 20px}
+.ig-end .ig-nav button{background:rgba(255,255,255,.15);border:0;color:#fff;height:44px;border-radius:999px;padding:0 18px;font:700 15px var(--f-body,inherit);cursor:pointer}
 </style>
 <script id="da-tools-js">(function(){
   var EN=window.DA_LANG==='en';
@@ -6840,6 +6855,17 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
       else if(el.hasAttribute('data-av-del')){avgRead();avg.splice(+el.getAttribute('data-av-del'),1);if(!avg.length)avg=[{q:null,p:null}];store('avg',avg);avgRows()}
       else{e.preventDefault();var t=$(el.getAttribute('data-jump'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}})}
   window.daToolsInit=initTools;
+  /* ---------- Instagram ---------- */
+  var IG='https://www.instagram.com/dailyalpha.app/',IGSVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',IGBIG='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
+  window.daStoryEnd=function(sh){if(!sh)return;
+    sh.innerHTML='<div class="ig-end"><div class="sbars">'+Array.prototype.map.call(document.querySelectorAll('#viewer .sbars span')||[],function(){return '<span class="done"><i></i></span>'}).join('')+'</div>'+
+      '<button class="sclose ig-x" data-sclose aria-label="'+L('Fechar','Close')+'">✕</button>'+
+      '<div class="ig-mid"><span class="ig-badge">'+IGBIG+'</span><h2>'+L('Gostaste?','Enjoyed it?')+'</h2><p>'+L('Segue-nos no Instagram e recebe as notícias do dia em histórias, todas as manhãs.','Follow us on Instagram and get the day’s news as stories, every morning.')+'</p>'+
+      '<a class="ig-btn" href="'+IG+'" target="_blank" rel="noopener">'+IGSVG+L(' Seguir @dailyalpha.app',' Follow @dailyalpha.app')+'</a></div>'+
+      '<div class="ig-nav"><button data-sprev>‹ '+L('Voltar','Back')+'</button><button data-sclose>'+L('Fechar','Close')+'</button></div></div>'};
+  function igCard(){return '<section class="capa-sec ig-card" aria-label="Instagram"><span class="ig-badge">'+IGBIG+'</span><div><h2>'+L('Segue-nos no Instagram','Follow us on Instagram')+'</h2><p>'+L('As notícias do dia em histórias, todas as manhãs. Rápido de ver, fácil de perceber.','The day’s news as stories, every morning. Quick to watch, easy to understand.')+'</p></div><a class="ig-btn" href="'+IG+'" target="_blank" rel="noopener">'+IGSVG+L(' Seguir no Instagram',' Follow on Instagram')+'</a></section>'}
+  window.daIgCard=igCard;
+
 
   /* ---------- Página Aprender: guia ---------- */
   var LP=[
@@ -6976,6 +7002,7 @@ body.da-capa #lead .lead-link{display:none}
         return '<a href="'+esc(dayUrl(d.data))+'"><b>'+dt.getDate()+' '+MES[dt.getMonth()]+'<small>'+DIA[dt.getDay()]+'</small></b><p>'+esc(first(EN&&d.en&&d.en.resumo||d.resumo))+'</p></a>'}).join('')+'</div>';
       t.insertAdjacentElement('afterend',u);
       u.querySelectorAll('.capa-days a').forEach(function(a){fetch(a.href,{method:'HEAD',cache:'no-store'}).then(function(r){if(!r.ok)a.href=BASE+NEWS_DIR+SUF},function(){})})}
+    try{if(window.daIgCard){var lastSec=document.querySelector('#view-news .capa-days')?document.querySelector('#view-news .capa-days').closest('section'):t;lastSec.insertAdjacentHTML('afterend',window.daIgCard())}}catch(e){}
     poeBotoes();
     var lo=new MutationObserver(poeBotoes);lo.observe(lead,{childList:true});
     // a manchete abre a notícia completa
