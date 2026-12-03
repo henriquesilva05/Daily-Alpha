@@ -38,6 +38,7 @@ window.daTermsData=function(d){try{if(!d||d.__terms)return d;d.__terms=1;var en=
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="/api/news" as="fetch" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://mdxcvflzskqetvtprhew.supabase.co" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=Montserrat:wght@400;500;600;700;800&amp;display=swap">
@@ -620,7 +621,7 @@ window.DA_CONFIG={supabaseUrl:'https://mdxcvflzskqetvtprhew.supabase.co',supabas
     return sessP.then(function(s){if(!s)throw {code:'not_granted'};return fetch('/api/explain',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({ctx:ctx}),signal:opts&&opts.signal})}).then(function(r){if(r.status===401)throw {code:'not_granted'};if(r.status===429)throw {code:'rate_limited'};if(r.status===503)throw {code:'not_configured'};if(!r.ok)throw {code:'upstream_error'};return r.json()}).then(function(j){var t=j.text||'';if(opts&&opts.onText)opts.onText({text:t,delta:t});return {text:t,truncated:false}})}
   var NS={user:userNS,mcp:mcpNS,sample:sampleFn};
   window.claude={use:function(n){if(n==='db')return sbP.then(function(c){return c?dbNS:null});return Promise.resolve(NS[n]||null)}};
-  window.__newsP=fetch(DA_CONFIG.supabaseUrl+'/rest/v1/site_content?key=eq.news&select=data',{headers:{apikey:DA_CONFIG.supabaseKey,Authorization:'Bearer '+DA_CONFIG.supabaseKey}}).then(function(r){return r.ok?r.json():null}).then(function(rows){return rows&&rows[0]?rows[0].data:null}).catch(function(){return null});window.__newsP=window.__newsP&&window.__newsP.then?window.__newsP.then(function(d){return window.daTermsData?window.daTermsData(d):d}):window.__newsP;
+  window.__newsP=(function(){function direct(){return fetch(DA_CONFIG.supabaseUrl+'/rest/v1/site_content?key=eq.news&select=data',{headers:{apikey:DA_CONFIG.supabaseKey,Authorization:'Bearer '+DA_CONFIG.supabaseKey}}).then(function(r){return r.ok?r.json():null}).then(function(rows){return rows&&rows[0]?rows[0].data:null})}if(!/(^|\.)dailyalpha\.pt$/.test(location.hostname))return direct().catch(function(){return null});return fetch('/api/news').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!d.dias)throw 0;return d}).catch(direct).catch(function(){return null})})();window.__newsP=window.__newsP&&window.__newsP.then?window.__newsP.then(function(d){return window.daTermsData?window.daTermsData(d):d}):window.__newsP;
   window.__daAuth={
     signIn:function(email,pw){return sbP.then(function(){return sb.auth.signInWithPassword({email:email,password:pw})})},
     signUp:function(email,pw,name){return sbP.then(function(){return sb.auth.signUp({email:email,password:pw,options:{data:{full_name:name||''},emailRedirectTo:location.origin}})})},
@@ -657,7 +658,7 @@ window.DA_CONFIG={supabaseUrl:'https://mdxcvflzskqetvtprhew.supabase.co',supabas
     return sessP.then(function(s){if(!s)throw {code:'not_granted'};return fetch('/api/explain',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify({ctx:ctx}),signal:opts&&opts.signal})}).then(function(r){if(r.status===401)throw {code:'not_granted'};if(r.status===429)throw {code:'rate_limited'};if(r.status===503)throw {code:'not_configured'};if(!r.ok)throw {code:'upstream_error'};return r.json()}).then(function(j){var t=j.text||'';if(opts&&opts.onText)opts.onText({text:t,delta:t});return {text:t,truncated:false}})}
   var NS={user:userNS,mcp:mcpNS,sample:sampleFn};
   window.claude={use:function(n){if(n==='db')return sbP.then(function(c){return c?dbNS:null});return Promise.resolve(NS[n]||null)}};
-  window.__newsP=fetch(DA_CONFIG.supabaseUrl+'/rest/v1/site_content?key=eq.news&select=data',{headers:{apikey:DA_CONFIG.supabaseKey,Authorization:'Bearer '+DA_CONFIG.supabaseKey}}).then(function(r){return r.ok?r.json():null}).then(function(rows){return rows&&rows[0]?rows[0].data:null}).catch(function(){return null});window.__newsP=window.__newsP&&window.__newsP.then?window.__newsP.then(function(d){return window.daTermsData?window.daTermsData(d):d}):window.__newsP;
+  window.__newsP=(function(){function direct(){return fetch(DA_CONFIG.supabaseUrl+'/rest/v1/site_content?key=eq.news&select=data',{headers:{apikey:DA_CONFIG.supabaseKey,Authorization:'Bearer '+DA_CONFIG.supabaseKey}}).then(function(r){return r.ok?r.json():null}).then(function(rows){return rows&&rows[0]?rows[0].data:null})}if(!/(^|\.)dailyalpha\.pt$/.test(location.hostname))return direct().catch(function(){return null});return fetch('/api/news').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!d.dias)throw 0;return d}).catch(direct).catch(function(){return null})})();window.__newsP=window.__newsP&&window.__newsP.then?window.__newsP.then(function(d){return window.daTermsData?window.daTermsData(d):d}):window.__newsP;
   window.__daAuth={
     signIn:function(email,pw){return sbP.then(function(){return sb.auth.signInWithPassword({email:email,password:pw})})},
     signUp:function(email,pw,name){return sbP.then(function(){return sb.auth.signUp({email:email,password:pw,options:{data:{full_name:name||''},emailRedirectTo:location.origin}})})},
@@ -7194,7 +7195,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       u.innerHTML='<div class="capa-head"><h2>'+L('Últimos dias','Previous days')+'</h2><a href="'+esc(BASE+NEWS_DIR+SUF)+'">'+L('Ver o arquivo →','See the archive →')+'</a></div><div class="capa-days">'+prev.map(function(d){var dt=new Date(d.data+'T12:00:00');
         return '<a href="'+esc(dayUrl(d.data))+'"><b>'+dt.getDate()+' '+MES[dt.getMonth()]+'<small>'+DIA[dt.getDay()]+'</small></b><p>'+esc(first(EN&&d.en&&d.en.resumo||d.resumo))+'</p></a>'}).join('')+'</div>';
       t.insertAdjacentElement('afterend',u);
-      u.querySelectorAll('.capa-days a').forEach(function(a){fetch(a.href,{method:'HEAD',cache:'no-store'}).then(function(r){if(!r.ok)a.href=BASE+NEWS_DIR+SUF},function(){})})}
+      if(!/(^|\.)dailyalpha\.pt$/.test(location.hostname))u.querySelectorAll('.capa-days a').forEach(function(a){fetch(a.href,{method:'HEAD',cache:'no-store'}).then(function(r){if(!r.ok)a.href=BASE+NEWS_DIR+SUF},function(){})})}
     try{if(window.daIgCard){var lastSec=document.querySelector('#view-news .capa-days')?document.querySelector('#view-news .capa-days').closest('section'):t;lastSec.insertAdjacentHTML('afterend',window.daIgCard())}}catch(e){}
     try{if(window.daShowInstall)window.daShowInstall()}catch(e){}
     poeBotoes();
