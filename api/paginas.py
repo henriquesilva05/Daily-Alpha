@@ -473,6 +473,7 @@ def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
 <html lang="{L.html_lang}">
 <head>
 <meta charset="utf-8">
+<script>try{{var t=localStorage.getItem('da-theme');if(t!=='auto')document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}}catch(e){{document.documentElement.setAttribute('data-theme','dark')}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
