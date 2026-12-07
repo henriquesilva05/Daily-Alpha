@@ -140,3 +140,14 @@ alter table public.alert_runs add column if not exists news_last_day date;
 grant select on public.site_content to service_role;
 select cron.schedule('daily-alpha-noticias-push', '*/10 8-11 * * *',
   $$select net.http_get('https://www.dailyalpha.pt/api/alerts?action=news-send')$$);
+
+-- ============================================================
+-- Avisos do Supabase (dez. 2026)
+-- pg_net no esquema extensions (as funções continuam em net.*)
+-- e política explícita a negar acesso do site às tabelas só do servidor.
+-- ============================================================
+drop extension if exists pg_net;
+create extension pg_net schema extensions;
+create policy "so_servidor" on public.ai_usage for all to anon, authenticated using (false) with check (false);
+create policy "so_servidor" on public.alert_runs for all to anon, authenticated using (false) with check (false);
+create policy "so_servidor" on public.news_subs for all to anon, authenticated using (false) with check (false);
