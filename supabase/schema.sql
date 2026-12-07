@@ -173,3 +173,14 @@ revoke all on function public.limite_push() from public, anon, authenticated;
 alter table public.news_subs add column if not exists ip_hash text;
 alter table public.news_subs add constraint news_subs_sizes check (char_length(endpoint)<=800 and char_length(p256dh)<=200 and char_length(auth)<=100 and lang in ('pt','en'));
 create index if not exists news_subs_ip_recent on public.news_subs (ip_hash, created_at);
+create or replace function public.limite_news_subs() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if new.ip_hash is null then return new; end if;
+  perform pg_advisory_xact_lock(hashtext('news_subs:'||new.ip_hash));
+  if (select count(*) from public.news_subs where ip_hash=new.ip_hash and created_at > now()-interval '1 hour' and endpoint<>new.endpoint) >= 5 then
+    raise exception 'limite de subscrições' using errcode='P0001';
+  end if;
+  return new;
+end $$;
+create trigger limite_news_subs before insert on public.news_subs for each row execute function public.limite_news_subs();
+revoke all on function public.limite_news_subs() from public, anon, authenticated;

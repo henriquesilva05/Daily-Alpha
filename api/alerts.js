@@ -217,7 +217,10 @@ export default async function handler(req, res) {
       if (Array.isArray(recent) && recent.length >= 5) { res.status(429).json({ error: 'rate_limited' }); return; }
       await db('news_subs?on_conflict=endpoint', { method: 'POST', body: JSON.stringify(sub), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
       res.status(200).json({ ok: true });
-    } catch (e) { res.status(500).json({ error: 'db' }); }
+    } catch (e) {
+      if (/limite/.test(String(e && e.message))) { res.status(429).json({ error: 'rate_limited' }); return; }
+      res.status(500).json({ error: 'db' });
+    }
     return;
   }
   if (action === 'news-send') {
