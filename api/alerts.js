@@ -209,6 +209,12 @@ export default async function handler(req, res) {
       }
       const sub = validSub(b);
       if (!sub) { res.status(400).json({ error: 'bad_subscription' }); return; }
+      // limite: no máximo 5 subscrições novas por hora a partir do mesmo endereço (guardado só como código anónimo)
+      const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+      sub.ip_hash = crypto.createHash('sha256').update('da-ip:' + (process.env.SUPABASE_SERVICE_ROLE_KEY || '').slice(-16) + ':' + ip).digest('hex').slice(0, 32);
+      const since = new Date(Date.now() - 3600e3).toISOString();
+      const recent = await db(`news_subs?select=id&ip_hash=eq.${sub.ip_hash}&created_at=gte.${encodeURIComponent(since)}&endpoint=neq.${encodeURIComponent(sub.endpoint)}&limit=6`);
+      if (Array.isArray(recent) && recent.length >= 5) { res.status(429).json({ error: 'rate_limited' }); return; }
       await db('news_subs?on_conflict=endpoint', { method: 'POST', body: JSON.stringify(sub), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
       res.status(200).json({ ok: true });
     } catch (e) { res.status(500).json({ error: 'db' }); }

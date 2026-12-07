@@ -151,3 +151,25 @@ create extension pg_net schema extensions;
 create policy "so_servidor" on public.ai_usage for all to anon, authenticated using (false) with check (false);
 create policy "so_servidor" on public.alert_runs for all to anon, authenticated using (false) with check (false);
 create policy "so_servidor" on public.news_subs for all to anon, authenticated using (false) with check (false);
+
+-- Limites de segurança (dez. 2026)
+alter table public.portfolios add constraint portfolios_data_size check (pg_column_size(data) <= 1048576);
+create or replace function public.limite_alertas() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  if (select count(*) from public.price_alerts where user_id=new.user_id) >= 200 then
+    raise exception 'limite de alertas atingido' using errcode='P0001';
+  end if;
+  return new;
+end $$;
+create trigger limite_alertas before insert on public.price_alerts for each row execute function public.limite_alertas();
+create or replace function public.limite_push() returns trigger language plpgsql security definer set search_path=public as $$
+begin
+  delete from public.push_subs where id in (select id from public.push_subs where user_id=new.user_id order by id desc offset 9);
+  return new;
+end $$;
+create trigger limite_push before insert on public.push_subs for each row execute function public.limite_push();
+revoke all on function public.limite_alertas() from public, anon, authenticated;
+revoke all on function public.limite_push() from public, anon, authenticated;
+alter table public.news_subs add column if not exists ip_hash text;
+alter table public.news_subs add constraint news_subs_sizes check (char_length(endpoint)<=800 and char_length(p256dh)<=200 and char_length(auth)<=100 and lang in ('pt','en'));
+create index if not exists news_subs_ip_recent on public.news_subs (ip_hash, created_at);
