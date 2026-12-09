@@ -22,6 +22,27 @@ async function getJSON(url) {
   try { return JSON.parse(t); } catch { return { status: 'error', message: t.slice(0, 300) }; }
 }
 
+// Cache persistente no Supabase: cada histórico é pedido à Twelve Data no máximo de 12 em 12 horas,
+// para todos os visitantes (o plano gratuito só aceita 8 pedidos por minuto).
+async function cacheGet(key) {
+  const u = process.env.SUPABASE_URL, k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!u || !k) return null;
+  try {
+    const r = await fetch(`${u}/rest/v1/market_cache?key=eq.${encodeURIComponent(key)}&select=data,updated_at`, { headers: { apikey: k, Authorization: `Bearer ${k}` } });
+    if (!r.ok) return null;
+    const rows = await r.json();
+    return rows && rows[0] ? rows[0] : null;
+  } catch { return null; }
+}
+async function cacheSet(key, data) {
+  const u = process.env.SUPABASE_URL, k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!u || !k) return;
+  try {
+    await fetch(`${u}/rest/v1/market_cache?on_conflict=key`, { method: 'POST', headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key, data, updated_at: new Date().toISOString() }) });
+  } catch {}
+}
+const SERIES_FRESH_MS = 12 * 3600e3;
+
 async function twelve(tool, i) {
   const key = process.env.TWELVE_DATA_API_KEY;
   if (!key) return { status: 'error', message: 'Falta configurar TWELVE_DATA_API_KEY.' };
@@ -47,9 +68,18 @@ async function twelve(tool, i) {
     return [{ ...j, fifty_two_week: undefined, fifty_two_week_low: fw.low, fifty_two_week_high: fw.high }];
   }
   if (tool === 'get_time_series') {
-    const j = await getJSON(`${TD}/time_series?${qs({ ...base, interval: '1day', outputsize: Math.min(+i.outputsize || 30, 5000) })}`);
-    if (j.status === 'error' || j.code) return j;
-    return Array.isArray(j.values) ? j.values : [];
+    const size = Math.min(+i.outputsize || 30, 5000);
+    const ck = `ts|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}|${size}`;
+    const c = await cacheGet(ck);
+    if (c && Date.now() - Date.parse(c.updated_at) < SERIES_FRESH_MS) return c.data;
+    const j = await getJSON(`${TD}/time_series?${qs({ ...base, interval: '1day', outputsize: size })}`);
+    if (j.status === 'error' || j.code) {
+      if (c) return c.data; // a Twelve Data recusou (limite): serve a cópia anterior
+      return j;
+    }
+    const vals = Array.isArray(j.values) ? j.values : [];
+    if (vals.length) await cacheSet(ck, vals);
+    return vals;
   }
   if (tool === 'get_dividends') return getJSON(`${TD}/dividends?${qs({ ...base, range: 'full' })}`);
   if (tool === 'get_statistics') return getJSON(`${TD}/statistics?${qs(base)}`);
