@@ -1,4 +1,5 @@
 // Intermediário de dados de mercado: esconde as chaves e partilha a cache entre todos os leitores.
+import { hasFinnhub, isUS, fhQuote } from '../lib/finnhub.js';
 const TD = 'https://api.twelvedata.com';
 const AV = 'https://www.alphavantage.co/query';
 // Tempo de cache (segundos) por pedido, partilhado na CDN da Vercel
@@ -36,6 +37,10 @@ async function twelve(tool, i) {
     return data;
   }
   if (tool === 'get_quote') {
+    // ações dos EUA: primeiro a Finnhub (60 pedidos/min), para poupar os 800 pedidos diários da Twelve Data
+    if (hasFinnhub() && isUS(i.symbol, i.mic_code)) {
+      try { const f = await fhQuote(i.symbol); if (f) return [f]; } catch {}
+    }
     const j = await getJSON(`${TD}/quote?${qs(base)}`);
     if (j.status === 'error' || j.code) return j;
     const fw = j.fifty_two_week || {};

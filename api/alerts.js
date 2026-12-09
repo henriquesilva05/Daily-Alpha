@@ -11,6 +11,7 @@
 // criar nenhuma variável nova na Vercel).
 import crypto from 'node:crypto';
 import webpush from 'web-push';
+import { hasFinnhub, isUS, fhQuote } from '../lib/finnhub.js';
 
 const MAX_SYMBOLS = 7;          // o plano gratuito do Twelve Data aceita 8 pedidos por minuto
 const MIN_GAP_MS = 10 * 60 * 1000;
@@ -39,6 +40,9 @@ async function db(path, opts = {}) {
 }
 
 async function quote(symbol, exchange) {
+  if (hasFinnhub() && isUS(symbol, null, exchange)) {
+    try { const f = await fhQuote(symbol); if (f) return { price: +f.close, pct: +f.percent_change, currency: f.currency || 'USD' }; } catch {}
+  }
   const key = process.env.TWELVE_DATA_API_KEY;
   const p = new URLSearchParams({ symbol, apikey: key });
   if (exchange) p.set('exchange', exchange);
@@ -73,7 +77,9 @@ async function check() {
   // escolhe os símbolos verificados há mais tempo
   const order = [], seen = new Set();
   for (const a of alerts) { const k = a.symbol + '|' + (a.exchange || ''); if (!seen.has(k)) { seen.add(k); order.push(k); } }
-  const pick = order.slice(0, MAX_SYMBOLS);
+  // os símbolos dos EUA vão à Finnhub (até 40 por ronda); os outros à Twelve Data (MAX_SYMBOLS por ronda)
+  const usK = hasFinnhub() ? order.filter(k => { const [s0, x0] = k.split('|'); return isUS(s0, null, x0); }) : [];
+  const pick = usK.slice(0, 40).concat(order.filter(k => !usK.includes(k)).slice(0, MAX_SYMBOLS));
   const quotes = {};
   for (const k of pick) { const [s, x] = k.split('|'); quotes[k] = await quote(s, x); }
 

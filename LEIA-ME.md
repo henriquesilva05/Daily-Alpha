@@ -97,3 +97,7 @@ As tabelas `price_alerts`, `push_subs` e `alert_runs` estão em `supabase/schema
 - As subscrições ficam na tabela `news_subs` (só a função do servidor lhe acede).
 - O Supabase (pg_cron `daily-alpha-noticias-push`) chama `/api/alerts?action=news-send` de 10 em 10 minutos entre as 8h e as 12h UTC. A função envia uma única vez por dia, depois das 9h25 de Lisboa e só quando as notícias de hoje já estão guardadas.
 - Não é preciso nenhuma variável nova na Vercel.
+
+## Finnhub (cotações dos EUA)
+- Se existir a variável `FINNHUB_API_KEY` na Vercel, as cotações das ações americanas (pesquisa, portfólio, alertas) vêm da Finnhub (plano gratuito: 60 pedidos por minuto) e a Twelve Data fica para Lisboa, Europa, gráficos e o resto.
+- Sem a variável, tudo continua na Twelve Data. Se a Finnhub falhar, o site volta automaticamente à Twelve Data.
