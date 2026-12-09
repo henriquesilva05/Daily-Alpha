@@ -184,3 +184,9 @@ begin
 end $$;
 create trigger limite_news_subs before insert on public.news_subs for each row execute function public.limite_news_subs();
 revoke all on function public.limite_news_subs() from public, anon, authenticated;
+
+-- Cache dos históricos de preços (só o servidor usa): 1 pedido à Twelve Data por ativo a cada 12 h
+create table if not exists public.market_cache (key text primary key, data jsonb not null, updated_at timestamptz not null default now());
+alter table public.market_cache enable row level security;
+create policy "so_servidor" on public.market_cache for all to anon, authenticated using (false) with check (false);
+grant select, insert, update, delete on public.market_cache to service_role;
