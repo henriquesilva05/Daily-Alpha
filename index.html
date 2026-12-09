@@ -5261,17 +5261,17 @@ function crossSection(Sx,c,uf){var n=Sx.c.length;
 
 /* ================= Intrinsic value ================= */
 function ivNum(v){if(v==null||v==='')return null;var x=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null}
-function ivState(a){if(!sr.iv||sr.iv.s!==a.s)sr.iv={s:a.s,base:'fcf',eps:'',fcf:'',g:'8',n:'10',gt:'2,5',r:'9',aaa:'5',mos:'25',ed:{},st:'',src:'',hint:'',tdDone:false,avDone:false};return sr.iv}
+function ivState(a){if(!sr.iv||sr.iv.s!==a.s){sr.iv={s:a.s,base:'fcf',eps:'',fcf:'',g:'8',n:'10',gt:'2,5',r:'9',aaa:'5',mos:'25',ed:{},st:'',src:'',hint:'',tdDone:false,avDone:false};if(isUS(a)){sr.iv.auto=true;setTimeout(function(){if(sr.a&&sr.a.s===a.s&&sr.iv&&sr.iv.s===a.s&&!sr.iv.avDone)ivLoad(a)},400)}}return sr.iv}
 function ivSet(I,k,v,dec){if(v==null||!isFinite(v)||I.ed[k])return;I[k]=String(+v.toFixed(dec==null?2:dec)).replace('.',',')}
 function ivFromTD(I,st){if(I.tdDone||!st)return;I.tdDone=true;var f=st.financials||{},inc=f.income_statement||{},cf=f.cash_flow||{},ss=st.stock_statistics||{};
   var eps=num(inc.diluted_eps_ttm),sh=num(ss.shares_outstanding),fcf=num(cf.levered_free_cash_flow_ttm);
   if(eps!=null){ivSet(I,'eps',eps);I.src='Twelve Data'}if(fcf!=null&&sh>0){ivSet(I,'fcf',fcf/sh);I.src='Twelve Data'}}
 function ivLoad(a){var I=ivState(a);if(!isUS(a)){I.st='Automatic data is only available for US companies. Type the values yourself (they’re in the company’s annual report).';ivPaint(a);return}
   I.st='Loading company data…';ivPaint(a);
-  call(AV,'OVERVIEW',{symbol:a.s},864e5,function(d){var eps=num(d.EPS),sh=num(d.SharesOutstanding);if(eps==null&&!sh)throw 0;return {eps:eps,sh:sh,bv:num(d.BookValue),tgt:num(d.AnalystTargetPrice)}}).then(function(o){
+  call(AV,'OVERVIEW',{symbol:a.s},864e5,function(d){var eps=num(d.EPS),sh=num(d.SharesOutstanding);if(eps==null&&!sh)throw 0;return {eps:eps,sh:sh,bv:num(d.BookValue),tgt:num(d.AnalystTargetPrice),fcfps:num(d.FCFPerShare),src:d.Source||''}}).then(function(o){
     if(!sr.iv||sr.iv.s!==a.s)return;if(!o.ok){I.st=errText(o);ivPaint(a);return}var O=o.data;if(O.eps!=null)ivSet(I,'eps',O.eps);I.tgt=O.tgt;I.bv=O.bv;
     return call(AV,'CASH_FLOW',{symbol:a.s},864e5,function(d){var R=(d&&d.annualReports)||[];return R.slice(0,6).map(function(x){var ocf=num(x.operatingCashflow),cap=num(x.capitalExpenditures);return {y:String(x.fiscalDateEnding||'').slice(0,4),fcf:ocf==null?null:ocf-Math.abs(cap||0)}}).filter(function(x){return x.fcf!=null})}).then(function(r){
-      if(!sr.iv||sr.iv.s!==a.s)return;I.avDone=true;I.src='Alpha Vantage';
+      if(!sr.iv||sr.iv.s!==a.s)return;I.avDone=true;I.src=O.src?(O.src+' + Alpha Vantage'):'Alpha Vantage';if(!(r.ok&&r.data.length&&O.sh>0)&&O.fcfps!=null){ivSet(I,'fcf',O.fcfps);I.src=O.src||I.src}
       if(r.ok&&r.data.length&&O.sh>0){var R=r.data;ivSet(I,'fcf',R[0].fcf/O.sh);I.hist=R.slice().reverse();
         var k=R.length-1;if(k>=3&&R[0].fcf>0&&R[k].fcf>0){var cagr=Math.pow(R[0].fcf/R[k].fcf,1/k)-1;I.hint='Over the last '+k+' years, free cash flow grew on average '+pct(cagr,1)+' a year.';if(!I.ed.g)ivSet(I,'g',Math.max(0,Math.min(15,cagr*100)),1)}}
       I.st='';ivPaint(a)})}).catch(function(){I.st='Couldn’t load the data. Try again shortly.';ivPaint(a)})}
@@ -5916,17 +5916,17 @@ function crossSection(Sx,c,uf){var n=Sx.c.length;
 
 /* ================= Valor intrínseco ================= */
 function ivNum(v){if(v==null||v==='')return null;var x=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(x)?x:null}
-function ivState(a){if(!sr.iv||sr.iv.s!==a.s)sr.iv={s:a.s,base:'fcf',eps:'',fcf:'',g:'8',n:'10',gt:'2,5',r:'9',aaa:'5',mos:'25',ed:{},st:'',src:'',hint:'',tdDone:false,avDone:false};return sr.iv}
+function ivState(a){if(!sr.iv||sr.iv.s!==a.s){sr.iv={s:a.s,base:'fcf',eps:'',fcf:'',g:'8',n:'10',gt:'2,5',r:'9',aaa:'5',mos:'25',ed:{},st:'',src:'',hint:'',tdDone:false,avDone:false};if(isUS(a)){sr.iv.auto=true;setTimeout(function(){if(sr.a&&sr.a.s===a.s&&sr.iv&&sr.iv.s===a.s&&!sr.iv.avDone)ivLoad(a)},400)}}return sr.iv}
 function ivSet(I,k,v,dec){if(v==null||!isFinite(v)||I.ed[k])return;I[k]=String(+v.toFixed(dec==null?2:dec)).replace('.',',')}
 function ivFromTD(I,st){if(I.tdDone||!st)return;I.tdDone=true;var f=st.financials||{},inc=f.income_statement||{},cf=f.cash_flow||{},ss=st.stock_statistics||{};
   var eps=num(inc.diluted_eps_ttm),sh=num(ss.shares_outstanding),fcf=num(cf.levered_free_cash_flow_ttm);
   if(eps!=null){ivSet(I,'eps',eps);I.src='Twelve Data'}if(fcf!=null&&sh>0){ivSet(I,'fcf',fcf/sh);I.src='Twelve Data'}}
 function ivLoad(a){var I=ivState(a);if(!isUS(a)){I.st='Os dados automáticos só existem para empresas dos EUA. Escreve os valores à mão (estão no relatório e contas da empresa).';ivPaint(a);return}
   I.st='A carregar os dados da empresa…';ivPaint(a);
-  call(AV,'OVERVIEW',{symbol:a.s},864e5,function(d){var eps=num(d.EPS),sh=num(d.SharesOutstanding);if(eps==null&&!sh)throw 0;return {eps:eps,sh:sh,bv:num(d.BookValue),tgt:num(d.AnalystTargetPrice)}}).then(function(o){
+  call(AV,'OVERVIEW',{symbol:a.s},864e5,function(d){var eps=num(d.EPS),sh=num(d.SharesOutstanding);if(eps==null&&!sh)throw 0;return {eps:eps,sh:sh,bv:num(d.BookValue),tgt:num(d.AnalystTargetPrice),fcfps:num(d.FCFPerShare),src:d.Source||''}}).then(function(o){
     if(!sr.iv||sr.iv.s!==a.s)return;if(!o.ok){I.st=errText(o);ivPaint(a);return}var O=o.data;if(O.eps!=null)ivSet(I,'eps',O.eps);I.tgt=O.tgt;I.bv=O.bv;
     return call(AV,'CASH_FLOW',{symbol:a.s},864e5,function(d){var R=(d&&d.annualReports)||[];return R.slice(0,6).map(function(x){var ocf=num(x.operatingCashflow),cap=num(x.capitalExpenditures);return {y:String(x.fiscalDateEnding||'').slice(0,4),fcf:ocf==null?null:ocf-Math.abs(cap||0)}}).filter(function(x){return x.fcf!=null})}).then(function(r){
-      if(!sr.iv||sr.iv.s!==a.s)return;I.avDone=true;I.src='Alpha Vantage';
+      if(!sr.iv||sr.iv.s!==a.s)return;I.avDone=true;I.src=O.src?(O.src+' + Alpha Vantage'):'Alpha Vantage';if(!(r.ok&&r.data.length&&O.sh>0)&&O.fcfps!=null){ivSet(I,'fcf',O.fcfps);I.src=O.src||I.src}
       if(r.ok&&r.data.length&&O.sh>0){var R=r.data;ivSet(I,'fcf',R[0].fcf/O.sh);I.hist=R.slice().reverse();
         var k=R.length-1;if(k>=3&&R[0].fcf>0&&R[k].fcf>0){var cagr=Math.pow(R[0].fcf/R[k].fcf,1/k)-1;I.hint='Nos últimos '+k+' anos, o free cash flow cresceu em média '+pct(cagr,1)+' por ano.';if(!I.ed.g)ivSet(I,'g',Math.max(0,Math.min(15,cagr*100)),1)}}
       I.st='';ivPaint(a)})}).catch(function(){I.st='Não foi possível carregar os dados. Tenta daqui a pouco.';ivPaint(a)})}

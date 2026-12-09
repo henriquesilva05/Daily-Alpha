@@ -1,5 +1,5 @@
 // Intermediário de dados de mercado: esconde as chaves e partilha a cache entre todos os leitores.
-import { hasFinnhub, isUS, fhQuote } from '../lib/finnhub.js';
+import { hasFinnhub, isUS, fhQuote, fhOverview } from '../lib/finnhub.js';
 const TD = 'https://api.twelvedata.com';
 const AV = 'https://www.alphavantage.co/query';
 // Tempo de cache (segundos) por pedido, partilhado na CDN da Vercel
@@ -88,6 +88,9 @@ async function twelve(tool, i) {
 }
 
 async function alpha(tool, i) {
+  if (tool === 'OVERVIEW' && hasFinnhub() && isUS(i.symbol)) {
+    try { const o = await fhOverview(i.symbol); if (o) return o; } catch {}
+  }
   const key = process.env.ALPHA_VANTAGE_API_KEY;
   if (!key) return { Information: 'Falta configurar ALPHA_VANTAGE_API_KEY.' };
   return getJSON(`${AV}?${qs({ function: tool, symbol: i.symbol, apikey: key })}`);
