@@ -1,0 +1,124 @@
+// Publicação automática no Instagram (post do feed, história e Reel), todos os dias às 9:45 de Lisboa.
+//   GET /api/ig?action=media&f=post.jpg -> serve as imagens/vídeo do dia (o Instagram vai buscá-las aqui)
+//   GET /api/ig?action=run              -> chamado pelo pg_cron de 5 em 5 minutos de manhã:
+//        a partir das 9:35 prepara as publicações; a partir das 9:45 publica-as (uma só vez por dia)
+//   GET /api/ig?action=status           -> estado do dia (sem segredos)
+// A tarefa diária põe os ficheiros no ramo "media" do GitHub (só os do dia: o ramo é substituído).
+// Precisa da variável IG_TOKEN na Vercel (token da Meta com instagram_content_publish).
+const RAW = 'https://raw.githubusercontent.com/henriquesilva05/Daily-Alpha/media/';
+const FILES = { 'post.jpg': 'image/jpeg', 'historia.jpg': 'image/jpeg', 'reel.mp4': 'video/mp4', 'meta.json': 'application/json' };
+const SITE = 'https://www.dailyalpha.pt';
+const V = 'v21.0';
+
+function lisbon() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, min: (+p.hour % 24) * 60 + +p.minute };
+}
+async function db(path, opt = {}) {
+  const u = process.env.SUPABASE_URL, k = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const r = await fetch(`${u}/rest/v1/${path}`, { ...opt, headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', Prefer: 'return=representation,resolution=merge-duplicates', ...(opt.headers || {}) } });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
+  if (!r.ok) throw new Error(`db ${r.status} ${t.slice(0, 200)}`);
+  return j;
+}
+async function getRow(day) { const r = await db(`ig_posts?day=eq.${day}&select=*`); return r && r[0] ? r[0] : null; }
+async function putRow(row) { row.updated_at = new Date().toISOString(); await db('ig_posts?on_conflict=day', { method: 'POST', body: JSON.stringify(row) }); return row; }
+
+function api() {
+  const tok = process.env.IG_TOKEN || '';
+  const host = tok.startsWith('IG') ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  async function call(path, params = {}, method = 'GET') {
+    const qs = new URLSearchParams({ ...params, access_token: tok });
+    const r = await fetch(`${host}/${V}/${path}${method === 'GET' ? '?' + qs : ''}`, method === 'GET' ? {} : { method, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: qs });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error((j.error && j.error.message) || `HTTP ${r.status}`);
+    return j;
+  }
+  async function userId() {
+    if (process.env.IG_USER_ID) return process.env.IG_USER_ID;
+    if (host.includes('instagram')) { const me = await call('me', { fields: 'user_id' }); return me.user_id || me.id; }
+    const pg = await call('me/accounts', { fields: 'instagram_business_account,name' });
+    const a = (pg.data || []).find(p => p.instagram_business_account);
+    if (!a) throw new Error('Nenhuma página do Facebook com conta de Instagram profissional ligada a este token.');
+    return a.instagram_business_account.id;
+  }
+  return { tok, call, userId };
+}
+
+async function meta() {
+  const r = await fetch(RAW + 'meta.json?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) return null;
+  try { return await r.json(); } catch { return null; }
+}
+
+async function run() {
+  const A = api(), now = lisbon();
+  if (!A.tok) return { ok: false, reason: 'Falta a variável IG_TOKEN na Vercel.' };
+  if (now.min < 9 * 60 + 35 || now.min > 12 * 60) return { ok: true, reason: 'fora da janela (9:35–12:00)' };
+  const m = await meta();
+  if (!m || m.day !== now.day) return { ok: true, reason: 'os ficheiros de hoje ainda não chegaram' };
+  let row = (await getRow(now.day)) || { day: now.day, containers: {}, published: {}, errors: {} };
+  if (row.done) return { ok: true, reason: 'já publicado hoje', row };
+  const ig = await A.userId();
+  const url = f => `${SITE}/api/ig?action=media&f=${f}&d=${now.day}`;
+  // 1) preparar (contentores)
+  const want = { post: !!m.post, story: !!m.story, reel: !!m.reel };
+  for (const k of Object.keys(want)) {
+    if (!want[k] || row.containers[k] || row.published[k]) continue;
+    try {
+      let p;
+      if (k === 'post') p = { image_url: url(m.post), caption: m.caption || '' };
+      if (k === 'story') p = { image_url: url(m.story), media_type: 'STORIES' };
+      if (k === 'reel') p = { video_url: url(m.reel), media_type: 'REELS', caption: m.reel_caption || m.caption || '', share_to_feed: 'true' };
+      const c = await A.call(`${ig}/media`, p, 'POST');
+      row.containers[k] = c.id; delete row.errors[k];
+    } catch (e) { row.errors[k] = String(e.message || e).slice(0, 300); }
+  }
+  await putRow(row);
+  // 2) publicar às 9:45 ou depois
+  if (now.min >= 9 * 60 + 45) {
+    for (const k of ['post', 'story', 'reel']) {
+      const cid = row.containers[k];
+      if (!cid || row.published[k]) continue;
+      try {
+        const s = await A.call(cid, { fields: 'status_code' });
+        if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') { row.errors[k] = 'O Instagram recusou o ficheiro (' + s.status_code + ').'; delete row.containers[k]; continue; }
+        if (s.status_code !== 'FINISHED') continue; // o vídeo ainda está a ser processado: tenta na próxima volta
+        const p = await A.call(`${ig}/media_publish`, { creation_id: cid }, 'POST');
+        row.published[k] = p.id; delete row.errors[k];
+      } catch (e) { row.errors[k] = String(e.message || e).slice(0, 300); }
+    }
+    row.done = Object.keys(want).filter(k => want[k]).every(k => row.published[k]);
+    await putRow(row);
+  }
+  return { ok: true, row: { day: row.day, containers: Object.keys(row.containers), published: row.published, errors: row.errors, done: !!row.done } };
+}
+
+export const config = { maxDuration: 60 };
+export default async function handler(req, res) {
+  const action = String(req.query.action || '');
+  try {
+    if (action === 'media') {
+      const f = String(req.query.f || '');
+      if (!FILES[f]) { res.status(404).end(); return; }
+      const r = await fetch(RAW + f + '?t=' + encodeURIComponent(String(req.query.d || '')));
+      if (!r.ok) { res.status(404).end(); return; }
+      const buf = Buffer.from(await r.arrayBuffer());
+      res.setHeader('Content-Type', FILES[f]);
+      res.setHeader('Cache-Control', 'public, s-maxage=600, max-age=600');
+      res.status(200).send(buf);
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    if (action === 'run') { res.status(200).json(await run()); return; }
+    if (action === 'status') {
+      const now = lisbon(), m = await meta(), row = await getRow(now.day).catch(() => null);
+      res.status(200).json({ hoje: now.day, token: !!process.env.IG_TOKEN, ficheiros_de_hoje: !!(m && m.day === now.day), publicado: row ? row.published : {}, erros: row ? row.errors : {} });
+      return;
+    }
+    res.status(400).json({ error: 'action' });
+  } catch (e) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(500).json({ ok: false, error: String(e.message || e).slice(0, 300) });
+  }
+}

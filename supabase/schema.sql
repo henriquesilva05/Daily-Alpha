@@ -190,3 +190,17 @@ create table if not exists public.market_cache (key text primary key, data jsonb
 alter table public.market_cache enable row level security;
 create policy "so_servidor" on public.market_cache for all to anon, authenticated using (false) with check (false);
 grant select, insert, update, delete on public.market_cache to service_role;
+
+-- Publicação automática no Instagram (api/ig.js): estado de cada dia
+create table if not exists public.ig_posts (
+  day date primary key,
+  containers jsonb not null default '{}'::jsonb,
+  published jsonb not null default '{}'::jsonb,
+  errors jsonb not null default '{}'::jsonb,
+  done boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+alter table public.ig_posts enable row level security;
+revoke all on public.ig_posts from anon, authenticated;
+grant all on public.ig_posts to service_role;
+-- select cron.schedule('daily-alpha-instagram', '*/5 8-11 * * *', $$select net.http_get('https://www.dailyalpha.pt/api/ig?action=run', timeout_milliseconds := 60000)$$);
