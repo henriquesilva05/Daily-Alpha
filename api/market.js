@@ -1,5 +1,6 @@
 // Intermediário de dados de mercado: esconde as chaves e partilha a cache entre todos os leitores.
 import { hasFinnhub, isUS, fhQuote, fhOverview } from '../lib/finnhub.js';
+import { yahooSymbol, yQuote, ySeries, yDividends } from '../lib/yahoo.js';
 const TD = 'https://api.twelvedata.com';
 const AV = 'https://www.alphavantage.co/query';
 // Tempo de cache (segundos) por pedido, partilhado na CDN da Vercel
@@ -62,6 +63,13 @@ async function twelve(tool, i) {
     if (hasFinnhub() && isUS(i.symbol, i.mic_code)) {
       try { const f = await fhQuote(i.symbol); if (f) return [f]; } catch {}
     }
+    // bolsas europeias (Lisboa, Paris...): a Twelve Data gratuita não as tem, vai à Yahoo
+    const ext = !isUS(i.symbol, i.mic_code) && yahooSymbol(i.symbol, i.mic_code);
+    if (ext) {
+      const ck = `q|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}`;
+      try { const y = await yQuote(i.symbol, i.mic_code); if (y) { cacheSet(ck, y); return [y]; } } catch {}
+      const c = await cacheGet(ck); if (c) return [c.data];
+    }
     const j = await getJSON(`${TD}/quote?${qs(base)}`);
     if (j.status === 'error' || j.code) return j;
     const fw = j.fifty_two_week || {};
@@ -72,6 +80,10 @@ async function twelve(tool, i) {
     const ck = `ts|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}|${size}`;
     const c = await cacheGet(ck);
     if (c && Date.now() - Date.parse(c.updated_at) < SERIES_FRESH_MS) return c.data;
+    if (!isUS(i.symbol, i.mic_code) && yahooSymbol(i.symbol, i.mic_code)) {
+      try { const y = await ySeries(i.symbol, i.mic_code, size); if (y && y.length) { await cacheSet(ck, y); return y; } } catch {}
+      if (c) return c.data;
+    }
     const j = await getJSON(`${TD}/time_series?${qs({ ...base, interval: '1day', outputsize: size })}`);
     if (j.status === 'error' || j.code) {
       if (c) return c.data; // a Twelve Data recusou (limite): serve a cópia anterior
@@ -81,7 +93,21 @@ async function twelve(tool, i) {
     if (vals.length) await cacheSet(ck, vals);
     return vals;
   }
-  if (tool === 'get_dividends') return getJSON(`${TD}/dividends?${qs({ ...base, range: 'full' })}`);
+  if (tool === 'get_dividends') {
+    // histórico de dividendos: Yahoo para todas as bolsas (grátis), guardado 1 dia na cache
+    const ck = `div|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}`;
+    const c = await cacheGet(ck);
+    if (c && Date.now() - Date.parse(c.updated_at) < 24 * 3600e3) return c.data;
+    const ysym = yahooSymbol(i.symbol, i.mic_code) || (isUS(i.symbol, i.mic_code) ? String(i.symbol).toUpperCase().replace('.', '-') : null);
+    if (ysym) {
+      try {
+        const d = await yDividends(ysym);
+        if (d) { const out = { meta: { symbol: i.symbol, source: 'Yahoo Finance' }, dividends: d }; await cacheSet(ck, out); return out; }
+      } catch {}
+    }
+    if (c) return c.data;
+    return getJSON(`${TD}/dividends?${qs({ ...base, range: 'full' })}`);
+  }
   if (tool === 'get_statistics') return getJSON(`${TD}/statistics?${qs(base)}`);
   if (tool === 'get_company_info') return getJSON(`${TD}/profile?${qs(base)}`);
   return { status: 'error', message: 'Pedido desconhecido.' };
