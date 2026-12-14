@@ -37,6 +37,9 @@ function api() {
   async function userId() {
     if (process.env.IG_USER_ID) return process.env.IG_USER_ID;
     if (host.includes('instagram')) { const me = await call('me', { fields: 'user_id' }); return me.user_id || me.id; }
+    // token da Página (não expira): a própria página diz qual é a conta de Instagram ligada
+    try { const me = await call('me', { fields: 'instagram_business_account' }); if (me.instagram_business_account) return me.instagram_business_account.id; } catch {}
+    // token de utilizador: procura nas páginas que ele gere
     const pg = await call('me/accounts', { fields: 'instagram_business_account,name' });
     const a = (pg.data || []).find(p => p.instagram_business_account);
     if (!a) throw new Error('Nenhuma página do Facebook com conta de Instagram profissional ligada a este token.');
@@ -113,7 +116,8 @@ export default async function handler(req, res) {
     if (action === 'run') { res.status(200).json(await run()); return; }
     if (action === 'status') {
       const now = lisbon(), m = await meta(), row = await getRow(now.day).catch(() => null);
-      res.status(200).json({ hoje: now.day, token: !!process.env.IG_TOKEN, ficheiros_de_hoje: !!(m && m.day === now.day), publicado: row ? row.published : {}, erros: row ? row.errors : {} });
+      let conta = null; if (process.env.IG_TOKEN) { try { const A = api(), id = await A.userId(); const u = await A.call(id, { fields: 'username' }); conta = '@' + u.username; } catch (e) { conta = 'erro: ' + String(e.message || e).slice(0, 160); } }
+      res.status(200).json({ hoje: now.day, token: !!process.env.IG_TOKEN, conta, ficheiros_de_hoje: !!(m && m.day === now.day), publicado: row ? row.published : {}, erros: row ? row.errors : {} });
       return;
     }
     res.status(400).json({ error: 'action' });
