@@ -334,10 +334,10 @@ function show(){cancelAnimationFrame(raf);const p=P[i],m=MO[p.humor]||MO.neutro,
  const bar=document.querySelectorAll("#sheet .bars i")[i];acc=0;paused=false;
  if(reduce){bar.style.width="100%";return}t0=performance.now();
  const tick=n=>{if(!paused){const e=acc+(n-t0);bar.style.width=Math.min(100,e/DUR*100)+"%";if(e>=DUR){next();return}}raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
-function open(k){E=0;i=k||0;last=document.activeElement;$("#sv").hidden=false;document.body.style.overflow="hidden";show();setTimeout(()=>{const x=$("#sheet .x");x&&x.focus()},30)}
+function open(k){E=0;i=k||0;last=document.activeElement;$("#sv").hidden=false;document.body.style.overflow="hidden";if(window.__daSG&&i>=3){i=2;E=1;end()}else show();setTimeout(()=>{const x=$("#sheet .x");x&&x.focus()},30)}
 function close(){cancelAnimationFrame(raf);$("#sv").hidden=true;document.body.style.overflow="";if(last)last.focus()}
-let E=0;function next(){if(E){close();return}if(i<P.length-1){i++;show()}else{E=1;cancelAnimationFrame(raf);end()}}function prev(){if(E){E=0;show();return}if(i>0)i--;show()}
-function end(){$("#sheet").innerHTML='<div class="ig-end"><div class="bars">'+P.map(()=>'<span class="done"><i></i></span>').join("")+'</div><button class="x ig-x" data-close aria-label="'+X.close+'">✕</button><div class="ig-mid"><span class="ig-badge">'+X.igIcon+'</span><h2>'+X.igT+'</h2><p>'+X.igP+'</p><a class="ig-btn" href="https://www.instagram.com/dailyalpha.app/" target="_blank" rel="noopener">'+X.igS+' '+X.igB+'</a></div><div class="ig-nav"><button data-prev>‹ '+X.back+'</button><button data-close>'+X.close+'</button></div></div>'}
+let E=0;function next(){if(E){close();return}if(i<(window.__daSG?3:P.length)-1){i++;show()}else{E=1;cancelAnimationFrame(raf);end()}}function prev(){if(E){E=0;show();return}if(i>0)i--;show()}
+function end(){if(window.__daSG){$("#sheet").innerHTML=window.__daSG(P.length,X);return}$("#sheet").innerHTML='<div class="ig-end"><div class="bars">'+P.map(()=>'<span class="done"><i></i></span>').join("")+'</div><button class="x ig-x" data-close aria-label="'+X.close+'">✕</button><div class="ig-mid"><span class="ig-badge">'+X.igIcon+'</span><h2>'+X.igT+'</h2><p>'+X.igP+'</p><a class="ig-btn" href="https://www.instagram.com/dailyalpha.app/" target="_blank" rel="noopener">'+X.igS+' '+X.igB+'</a></div><div class="ig-nav"><button data-prev>‹ '+X.back+'</button><button data-close>'+X.close+'</button></div></div>'}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-story],[data-close],[data-next],[data-prev]");if(!t){if(e.target.id==="sv")close();return}
  if(t.hasAttribute("data-close"))close();else if(t.hasAttribute("data-next"))next();else if(t.hasAttribute("data-prev"))prev();else open(+t.dataset.story)});
 document.addEventListener("keydown",e=>{if($("#sv").hidden)return;if(e.key==="Escape")close();else if(e.key==="ArrowRight")next();else if(e.key==="ArrowLeft")prev()});
@@ -546,6 +546,39 @@ def mapa_html(L, dia):
             f'<p class="hm-note">{L.t("Como fecharam as maiores empresas de Lisboa e dos EUA. Verde subiu, vermelho desceu; quanto mais forte a cor, maior o movimento.", "How the biggest companies in Lisbon and the US closed. Green rose, red fell; the stronger the colour, the bigger the move.")}</p>'
             f'{out}' + (f'<p class="src">{L.t("Fontes", "Sources")}: {fontes}</p>' if fontes else '') + '</section>')
 
+def gate_js(L, n):
+    """A porta: quem não tem conta lê as 3 primeiras notícias; as outras pedem conta grátis."""
+    if n <= 3:
+        return ''
+    resto = n - 3
+    criar = f'{L.app}?conta=criar'; entrar = f'{L.app}?conta=entrar'
+    t = {
+        'h': L.t(f'Há mais {resto} notícias hoje', f'There are {resto} more stories today'),
+        'p': L.t('Cria uma conta grátis para leres todas, guardares o teu portfólio e receberes alertas de preço.',
+                 'Create a free account to read them all, save your portfolio and get price alerts.'),
+        'c': L.t('Criar conta grátis', 'Create free account'), 'e': L.t('Já tenho conta: entrar', 'I have an account: sign in'),
+        'sp': L.t('Cria uma conta grátis para veres o resto das histórias. E segue-nos no Instagram para as receberes todas as manhãs.',
+                  'Create a free account to see the rest of the stories. And follow us on Instagram to get them every morning.'),
+        'v': L.t('Voltar', 'Back'), 'f': L.t('Sem cartão. Entra com Google ou email.', 'No card needed. Use Google or email.'),
+    }
+    j = json.dumps(t, ensure_ascii=False).replace('</', '<\\/')
+    return ('{const T=' + j + ',C=' + json.dumps(criar) + ',E=' + json.dumps(entrar) + ';'
+            'let anon=true;try{anon=!Object.keys(localStorage).some(k=>/^sb-.*-auth-token$/.test(k))}catch(x){}'
+            'if(anon){'
+            'const st=document.createElement("style");st.textContent=".post.pw{display:none!important}'
+            '.da-gate{grid-column:1/-1;background:var(--surface,#121a2e);border:1px solid var(--accent,#6c9bff);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}'
+            '.da-gate h3{margin:0;font-size:22px}.da-gate p{margin:0;color:var(--muted,#a9b6d3);line-height:1.5}.da-gate .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}'
+            '.da-gate a{min-height:44px;font-size:16px;line-height:1.2;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;border-radius:999px;font-weight:800;text-decoration:none}'
+            '.da-gate .dg-p{background:var(--accent,#6c9bff);color:#0a1020}.da-gate .dg-s{border:1px solid var(--line,#2b3858);color:inherit}.da-gate small{color:var(--muted,#8d9bbb)}'
+            '.sv .da-gate{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%)}'
+            '.ig-end .sg-c{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:#fff;color:#0a1020!important;font-weight:800;font-size:16px;text-decoration:none;margin-top:6px}'
+            '.ig-end .sg-e{color:rgba(255,255,255,.85)!important;font-size:14.5px;text-decoration:underline;padding:8px}";document.head.appendChild(st);'
+            'const card=()=>\'<div class="da-gate"><h3>\'+T.h+\'</h3><p>\'+T.p+\'</p><div class="row"><a class="dg-p" href="\'+C+\'">\'+T.c+\'</a><a class="dg-s" href="\'+E+\'">\'+T.e+\'</a></div><small>\'+T.f+\'</small></div>\';'
+            'const p3=document.getElementById("n3");if(p3)p3.insertAdjacentHTML("afterend",card());'
+            'window.__daSG=(n,X)=>\'<div class="ig-end"><div class="bars">\'+Array.from({length:n},(_,k)=>\'<span class="\'+(k<3?"done":"")+\'"><i></i></span>\').join("")+\'</div><button class="x ig-x" data-close aria-label="\'+X.close+\'">✕</button><div class="ig-mid"><span class="ig-badge">\'+X.igIcon+\'</span><h2>\'+T.h+\'</h2><p>\'+T.sp+\'</p><a class="sg-c" href="\'+C+\'">\'+T.c+\'</a><a class="ig-btn" href="https://www.instagram.com/dailyalpha.app/" target="_blank" rel="noopener">\'+X.igS+\' \'+X.igB+\'</a><a class="sg-e" href="\'+E+\'">\'+T.e+\'</a></div><div class="ig-nav"><button data-prev>‹ \'+X.back+\'</button><button data-close>\'+X.close+\'</button></div></div>\';'
+            '}}')
+
+
 def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
     iso = dia['data']
     titulo = L.t(f'Bolsa hoje, {L.data_longa(iso)}: as notícias do dia explicadas', f'Stock market today, {L.data_longa(iso)}: the day’s news explained')
@@ -585,7 +618,7 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
                      + f'<b>{e(x["s"])}</b>{L.pct(x["v"])}' + ('</a>' if str(x.get('s', '')).upper() in SLUG else '</span>') for x in p.get('tickers') or [])
         f = p.get('fonte') or {}
         why = re.sub(r'^(O que é que isto significa|What does this mean)\?\s*', '', p.get('explica') or '')
-        cards += (f'<article class="post" id="n{i+1}" data-c="{e(p["cat"])}"><button type="button" class="cover" data-i="{i}" data-story="{i}" aria-label="{L.t("Ver em modo histórias", "View as a story")}: {e(p["titulo"])}" style="background:{COR[k]}">'
+        cards += (f'<article class="post{" pw" if i >= 3 else ""}" id="n{i+1}" data-c="{e(p["cat"])}"><button type="button" class="cover" data-i="{i}" data-story="{i}" aria-label="{L.t("Ver em modo histórias", "View as a story")}: {e(p["titulo"])}" style="background:{COR[k]}">'
                   f'<span class="tag"><span class="ic">{icon(p["cat"], 16)}</span>{e(L.cat(p["cat"]))}</span><span class="mo {hc}">{ha} {hl}</span></button><div class="in"><h3>{e(p["titulo"])}</h3><p>{e(primeira)}</p>'
                   + (f'<div class="tk">{tk}</div>' if tk else '')
                   + (f'<details><summary>{L.t("Ler mais", "Read more")}</summary><p>{e(resto)}</p></details>' if resto else '')
@@ -612,11 +645,12 @@ def pagina_dia(L, dia, prev_d, next_d, existe, termo_slug, alt):
             + f'<div class="sv" id="sv" hidden role="dialog" aria-modal="true" aria-label="{L.t("Notícias em modo histórias", "News in stories mode")}"><div class="sheet" id="sheet"></div></div>'
             + '<script type="application/json" id="posts">' + json.dumps(pj, ensure_ascii=False).replace('</', '<\\/') + '</script>'
             + '<script type="application/json" id="txt">' + json.dumps(txt, ensure_ascii=False) + '</script>'
-            + '<script>' + ILUSTRA + STORIES_JS + '</script>')
+            + '<script>' + gate_js(L, len(posts)) + '</script>' + '<script>' + ILUSTRA + STORIES_JS + '</script>')
     ld = [{'@context': 'https://schema.org', '@type': 'NewsArticle', 'headline': titulo[:110], 'description': desc,
            'datePublished': iso, 'dateModified': iso, 'inLanguage': L.html_lang, 'mainEntityOfPage': canon,
            'image': [f'{SITE}/og-image.jpg'], 'author': {'@type': 'Organization', 'name': 'Daily Alpha', 'url': SITE},
-           'publisher': {'@type': 'Organization', 'name': 'Daily Alpha', 'logo': {'@type': 'ImageObject', 'url': f'{SITE}/icon-512.png'}}},
+           'publisher': {'@type': 'Organization', 'name': 'Daily Alpha', 'logo': {'@type': 'ImageObject', 'url': f'{SITE}/icon-512.png'}},
+           **({'isAccessibleForFree': False, 'hasPart': {'@type': 'WebPageElement', 'isAccessibleForFree': False, 'cssSelector': '.pw'}} if len(posts) > 3 else {})},
           {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
               {'@type': 'ListItem', 'position': 1, 'name': L.t('Início', 'Home'), 'item': L.app},
               {'@type': 'ListItem', 'position': 2, 'name': L.t('Notícias', 'News'), 'item': f'{SITE}{L.root}{L.news}/'},

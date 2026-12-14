@@ -1088,6 +1088,7 @@ body .view[data-locked] .gate{box-shadow:0 30px 60px -30px rgba(11,20,48,.55)}
 .ig-end .ig-mid{margin:auto 0;padding:0 30px;display:grid;justify-items:center;text-align:center;gap:12px}
 .ig-end .ig-badge{width:76px;height:76px;border-radius:24px}
 .ig-end h2{margin:4px 0 0;font:800 28px/1.15 var(--f-display);color:#fff}.ig-end p{margin:0;color:rgba(255,255,255,.85);font-size:16px;max-width:30ch}
+.ig-end .sg-c{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border-radius:999px;background:#fff;color:#0a1020;border:0;font:800 16px var(--f-body,inherit);cursor:pointer;margin-top:6px}.ig-end .sg-e{background:none;border:0;color:rgba(255,255,255,.85);font-size:14.5px;text-decoration:underline;padding:8px;cursor:pointer;font-family:inherit}
 .ig-end .ig-nav{display:flex;justify-content:space-between;padding:16px 18px 20px}
 .ig-end .ig-nav button{background:rgba(255,255,255,.15);border:0;color:#fff;height:44px;border-radius:999px;padding:0 18px;font:700 15px var(--f-body,inherit);cursor:pointer}
 
@@ -1336,7 +1337,8 @@ body.da-capa #lead .lead-link{display:none}
   <p class="note" style="margin-top:28px">Dados do Twelve Data e do Alpha Vantage. Alguns dados (bolsas fora dos EUA, perfis de empresas, indicadores) dependem do plano de dados do site. Isto não é aconselhamento financeiro.</p>
 </div>
 
-<div class="wrap view" id="view-sim" hidden>
+<div class="wrap view" id="view-sim" hidden data-locked>
+  <section class="card gate" aria-label="Iniciar sessão"><div class="gate-in"></div></section>
   <div class="vh"><div><h1>Simuladores e calculadoras</h1><p>Faz as contas antes de investir: quanto podes juntar, quanto vale uma ação, qual o teu average price, quanto pagas de impostos e que ETF rendeu mais.</p></div></div>
   <nav class="tl-jump" aria-label="Ir para uma calculadora"><a href="#calc-sim" data-jump="calc-sim"><i style="background:#2563eb"></i>Simulador</a><a href="#calc-iv" data-jump="calc-iv"><i style="background:#7c3aed"></i>Intrinsic value</a><a href="#calc-goal" data-jump="calc-goal"><i style="background:#0f8a5f"></i>Objetivo</a><a href="#calc-avg" data-jump="calc-avg"><i style="background:#c2410c"></i>Average price</a><a href="#da-calc" data-jump="da-calc"><i style="background:#be185d"></i>Impostos e poupança</a><a href="#da-etf" data-jump="da-etf"><i style="background:#0891b2"></i>Comparador de ETF</a></nav>
   <div class="stack">
@@ -1354,7 +1356,8 @@ body.da-capa #lead .lead-link{display:none}
   <p class="note" style="margin-top:28px">Ferramentas educativas. Não são aconselhamento financeiro nem fiscal.</p>
 </div>
 
-<div class="wrap view" id="view-ap" hidden>
+<div class="wrap view" id="view-ap" hidden data-locked>
+  <section class="card gate" aria-label="Iniciar sessão"><div class="gate-in"></div></section>
   <div class="vh"><div><h1>Aprender</h1><p>Começa pelo guia de primeiros passos, aprende um termo novo por dia e consulta o glossário sempre que precisares.</p></div></div>
   <div class="stack">
     <section class="card lr-term" id="lr-term" hidden></section>
@@ -4644,10 +4647,10 @@ window.__daNews=function(){
   function openStories(fromIdx,cat){
     sv.end=0;var dia=curDia();if(!dia)return;
     var posts=(dia.posts||[]).map(function(p,i){var c={};for(var k in p)c[k]=p[k];c._i=i;return c});
-    sv.list=cat?posts.filter(function(p){return p.cat===cat}):posts;
+    sv.list=cat?posts.filter(function(p){return p.cat===cat}):posts;var lk=window.daIsAnon&&window.daIsAnon()&&posts.length>3;window.__daStoryMore=lk?posts.length-3:0;if(lk){sv.list=sv.list.filter(function(p){return p._i<3});if(fromIdx!=null&&+fromIdx>=3)fromIdx=-1}
     sv.i=0;if(fromIdx!=null){for(var j=0;j<sv.list.length;j++)if(sv.list[j]._i===+fromIdx)sv.i=j}
-    if(!sv.list.length)return;
-    $('viewer').hidden=false;document.body.style.overflow='hidden';showStory();
+    if(!sv.list.length&&!lk)return;
+    $('viewer').hidden=false;document.body.style.overflow='hidden';if(lk&&(fromIdx===-1||!sv.list.length)){sv.i=Math.max(0,sv.list.length-1);sv.end=1;stopTimer();window.daStoryEnd($('sheet'));return}showStory();
   }
   function closeStories(){$('viewer').hidden=true;document.body.style.overflow='';stopTimer();render()}
   function stopTimer(){if(sv.timer){cancelAnimationFrame(sv.timer);sv.timer=null}}
@@ -4669,7 +4672,7 @@ window.__daNews=function(){
     (function tick(now){if(!sv.paused){var e=sv.elapsed+(now-sv.start);if(bar)bar.style.width=Math.min(100,e/sv.DUR*100)+'%';if(e>=sv.DUR){nextStory();return}}sv.timer=requestAnimationFrame(tick)})(sv.start);
   }
   function nextStory(){if(sv.end){sv.end=0;closeStories();return}if(sv.i<sv.list.length-1){sv.i++;showStory()}else if(window.daStoryEnd){sv.end=1;stopTimer();window.daStoryEnd($('sheet'))}else closeStories()}
-  function prevStory(){if(sv.end){sv.end=0;showStory();return}if(sv.i>0){sv.i--;showStory()}else showStory()}
+  function prevStory(){if(sv.end){sv.end=0;if(!sv.list.length){closeStories();return}showStory();return}if(sv.i>0){sv.i--;showStory()}else showStory()}
   function pause(on){if(reduce)return;if(on&&!sv.paused){sv.elapsed+=performance.now()-sv.start;sv.paused=true}else if(!on&&sv.paused){sv.start=performance.now();sv.paused=false}}
 
   document.addEventListener('click',function(e){
@@ -4898,10 +4901,10 @@ window.__daNews=function(){
   function openStories(fromIdx,cat){
     sv.end=0;var dia=curDia();if(!dia)return;
     var posts=(dia.posts||[]).map(function(p,i){var c={};for(var k in p)c[k]=p[k];c._i=i;return c});
-    sv.list=cat?posts.filter(function(p){return p.cat===cat}):posts;
+    sv.list=cat?posts.filter(function(p){return p.cat===cat}):posts;var lk=window.daIsAnon&&window.daIsAnon()&&posts.length>3;window.__daStoryMore=lk?posts.length-3:0;if(lk){sv.list=sv.list.filter(function(p){return p._i<3});if(fromIdx!=null&&+fromIdx>=3)fromIdx=-1}
     sv.i=0;if(fromIdx!=null){for(var j=0;j<sv.list.length;j++)if(sv.list[j]._i===+fromIdx)sv.i=j}
-    if(!sv.list.length)return;
-    $('viewer').hidden=false;document.body.style.overflow='hidden';showStory();
+    if(!sv.list.length&&!lk)return;
+    $('viewer').hidden=false;document.body.style.overflow='hidden';if(lk&&(fromIdx===-1||!sv.list.length)){sv.i=Math.max(0,sv.list.length-1);sv.end=1;stopTimer();window.daStoryEnd($('sheet'));return}showStory();
   }
   function closeStories(){$('viewer').hidden=true;document.body.style.overflow='';stopTimer();render()}
   function stopTimer(){if(sv.timer){cancelAnimationFrame(sv.timer);sv.timer=null}}
@@ -4923,7 +4926,7 @@ window.__daNews=function(){
     (function tick(now){if(!sv.paused){var e=sv.elapsed+(now-sv.start);if(bar)bar.style.width=Math.min(100,e/sv.DUR*100)+'%';if(e>=sv.DUR){nextStory();return}}sv.timer=requestAnimationFrame(tick)})(sv.start);
   }
   function nextStory(){if(sv.end){sv.end=0;closeStories();return}if(sv.i<sv.list.length-1){sv.i++;showStory()}else if(window.daStoryEnd){sv.end=1;stopTimer();window.daStoryEnd($('sheet'))}else closeStories()}
-  function prevStory(){if(sv.end){sv.end=0;showStory();return}if(sv.i>0){sv.i--;showStory()}else showStory()}
+  function prevStory(){if(sv.end){sv.end=0;if(!sv.list.length){closeStories();return}showStory();return}if(sv.i>0){sv.i--;showStory()}else showStory()}
   function pause(on){if(reduce)return;if(on&&!sv.paused){sv.elapsed+=performance.now()-sv.start;sv.paused=true}else if(!on&&sv.paused){sv.start=performance.now();sv.paused=false}}
 
   document.addEventListener('click',function(e){
@@ -5398,10 +5401,10 @@ function daEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){ret
 function renderAuth(){var el=$('acct');if(el){el.innerHTML='';if(auth.state==='in'){var w=document.createElement('span');w.className='acct';if(auth.avatar){var im=document.createElement('img');im.src=auth.avatar;im.alt='';w.appendChild(im)}var n=document.createElement('span');n.className='acct-n';n.textContent=auth.name?'Hi, '+auth.name.split(' ')[0]:'Signed in';w.appendChild(n);var o=document.createElement('button');o.type='button';o.className='del';o.setAttribute('data-auth','out');o.textContent='Sign out';o.style.marginLeft='6px';w.appendChild(o);el.appendChild(w)}else if(auth.state==='out'){el.innerHTML='<button class="btn sm pri" type="button" data-auth="open">'+(daKnown()?'Sign in':'Create account')+'</button>'}}
   var g;if(auth.state==='checking')g='<p class="skel">Checking your session…</p>';
   else if(authSent)g='<span class="lock">'+LOCK+'</span><h2>Confirm your email</h2><p>We sent an email to <b>'+daEsc(authSent)+'</b>. Open it and tap the link to activate your account. Then come back here and sign in.</p><p class="sub">Can’t find it? Check your spam or promotions folder.</p><div class="row" style="justify-content:center"><button class="btn pri" type="button" data-auth="in">I’ve confirmed, sign me in</button><button class="btn" type="button" data-auth="resend">Send the email again</button></div><p class="note auth-msg" role="status" style="text-align:center"></p>';
-  else{var up=authMode==='up';g='<span class="lock">'+LOCK+'</span><div class="seg auth-seg" role="group" aria-label="Create account or sign in"><button type="button" data-auth="up" aria-pressed="'+up+'">Create account</button><button type="button" data-auth="in" aria-pressed="'+!up+'">Sign in</button></div><h2>'+(up?'Create your account':'Sign in to your account')+'</h2><p>The portfolio and search are personal: your transactions are stored privately in your account.</p><form class="auth-f" data-auth-form style="width:100%;max-width:360px;display:grid;gap:10px;text-align:left">'+(up?'<label class="f">Name<input class="in" name="nome" autocomplete="name" maxlength="60" value="'+daEsc(authName)+'"></label>':'')+'<label class="f">Email<input class="in" name="email" type="email" required autocomplete="email" value="'+daEsc(authEmail)+'"></label><label class="f">Password<span class="pw-wrap"><input class="in" name="pw" type="password" required minlength="8" autocomplete="'+(up?'new-password':'current-password')+'"><button type="button" class="pw-eye" data-pw-toggle aria-pressed="false">Show</button></span>'+(up?'<span class="cap">At least 8 characters.</span>':'')+'</label><button class="btn pri" type="submit" style="justify-content:center">'+(up?'Create account':'Sign in')+'</button><p class="note auth-msg" role="alert" style="text-align:center"></p></form>'+(up?'':'<p class="sub"><button class="del" type="button" data-auth="reset">I forgot my password</button></p>')+'<p class="sub">The news, glossary and quiz are open to everyone.</p>'}
+  else{var up=authMode==='up';g='<span class="lock">'+LOCK+'</span><div class="seg auth-seg" role="group" aria-label="Create account or sign in"><button type="button" data-auth="up" aria-pressed="'+up+'">Create account</button><button type="button" data-auth="in" aria-pressed="'+!up+'">Sign in</button></div><h2>'+(up?'Create your account':'Sign in to your account')+'</h2><p>A free account gives you the portfolio, search, calculators and the Learn section. Your transactions are stored privately.</p><form class="auth-f" data-auth-form style="width:100%;max-width:360px;display:grid;gap:10px;text-align:left">'+(up?'<label class="f">Name<input class="in" name="nome" autocomplete="name" maxlength="60" value="'+daEsc(authName)+'"></label>':'')+'<label class="f">Email<input class="in" name="email" type="email" required autocomplete="email" value="'+daEsc(authEmail)+'"></label><label class="f">Password<span class="pw-wrap"><input class="in" name="pw" type="password" required minlength="8" autocomplete="'+(up?'new-password':'current-password')+'"><button type="button" class="pw-eye" data-pw-toggle aria-pressed="false">Show</button></span>'+(up?'<span class="cap">At least 8 characters.</span>':'')+'</label><button class="btn pri" type="submit" style="justify-content:center">'+(up?'Create account':'Sign in')+'</button><p class="note auth-msg" role="alert" style="text-align:center"></p></form>'+(up?'':'<p class="sub"><button class="del" type="button" data-auth="reset">I forgot my password</button></p>')+'<p class="sub">The news and stories stay open to everyone.</p>'}
   document.querySelectorAll('.gate-in').forEach(function(x){x.innerHTML=g});
   if(authPw){var pf=document.querySelector('[data-auth-form] [name=pw]');if(pf)pf.value=authPw;authPw='';var nf=document.querySelector('[data-auth-form] [name=nome]');if(nf&&!nf.value)nf.focus({preventScroll:true})}
-  ['view-pf','view-sr'].forEach(function(id){var v=$(id);if(!v)return;if(auth.state==='in')v.removeAttribute('data-locked');else v.setAttribute('data-locked','')})}
+  ['view-pf','view-sr','view-sim','view-ap'].forEach(function(id){var v=$(id);if(!v)return;if(auth.state==='in')v.removeAttribute('data-locked');else v.setAttribute('data-locked','')})}
 window.__daSetAuth=function(n,a){auth.name=n||'';auth.avatar=a||'';renderAuth()};
 function initAuth(){use('user').then(function(u){if(!u)return null;return u.me()}).then(function(me){if(me&&me.id){daRemember();auth.state='in';auth.name=me.name||'';auth.avatar=me.avatarUrl||''}else auth.state='out'},function(){auth.state='out'}).then(function(){renderAuth();if(curTab!=='news')setTab(curTab,false);maybeStartAlerts();renderAlertsBar();markNews()})}
 
@@ -6053,10 +6056,10 @@ function daEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){ret
 function renderAuth(){var el=$('acct');if(el){el.innerHTML='';if(auth.state==='in'){var w=document.createElement('span');w.className='acct';if(auth.avatar){var im=document.createElement('img');im.src=auth.avatar;im.alt='';w.appendChild(im)}var n=document.createElement('span');n.className='acct-n';n.textContent=auth.name?'Olá, '+auth.name.split(' ')[0]:'Sessão iniciada';w.appendChild(n);var o=document.createElement('button');o.type='button';o.className='del';o.setAttribute('data-auth','out');o.textContent='Sair';o.style.marginLeft='6px';w.appendChild(o);el.appendChild(w)}else if(auth.state==='out'){el.innerHTML='<button class="btn sm pri" type="button" data-auth="open">'+(daKnown()?'Entrar':'Criar conta')+'</button>'}}
   var g;if(auth.state==='checking')g='<p class="skel">A verificar a tua sessão…</p>';
   else if(authSent)g='<span class="lock">'+LOCK+'</span><h2>Confirma o teu email</h2><p>Enviámos um email para <b>'+daEsc(authSent)+'</b>. Abre-o e carrega no link para ativar a conta. Depois volta aqui e entra.</p><p class="sub">Não encontras o email? Vê na pasta de spam ou de promoções.</p><div class="row" style="justify-content:center"><button class="btn pri" type="button" data-auth="in">Já confirmei, quero entrar</button><button class="btn" type="button" data-auth="resend">Enviar o email outra vez</button></div><p class="note auth-msg" role="status" style="text-align:center"></p>';
-  else{var up=authMode==='up';g='<span class="lock">'+LOCK+'</span><div class="seg auth-seg" role="group" aria-label="Criar conta ou entrar"><button type="button" data-auth="up" aria-pressed="'+up+'">Criar conta</button><button type="button" data-auth="in" aria-pressed="'+!up+'">Entrar</button></div><h2>'+(up?'Cria a tua conta':'Entra na tua conta')+'</h2><p>O portfólio e a pesquisa são pessoais: as tuas transações ficam guardadas em privado na tua conta.</p><form class="auth-f" data-auth-form style="width:100%;max-width:360px;display:grid;gap:10px;text-align:left">'+(up?'<label class="f">Nome<input class="in" name="nome" autocomplete="name" maxlength="60" value="'+daEsc(authName)+'"></label>':'')+'<label class="f">Email<input class="in" name="email" type="email" required autocomplete="email" value="'+daEsc(authEmail)+'"></label><label class="f">Palavra-passe<span class="pw-wrap"><input class="in" name="pw" type="password" required minlength="8" autocomplete="'+(up?'new-password':'current-password')+'"><button type="button" class="pw-eye" data-pw-toggle aria-pressed="false">Mostrar</button></span>'+(up?'<span class="cap">Pelo menos 8 caracteres.</span>':'')+'</label><button class="btn pri" type="submit" style="justify-content:center">'+(up?'Criar conta':'Entrar')+'</button><p class="note auth-msg" role="alert" style="text-align:center"></p></form>'+(up?'':'<p class="sub"><button class="del" type="button" data-auth="reset">Esqueci-me da palavra-passe</button></p>')+'<p class="sub">As notícias, o glossário e o questionário estão abertos a todos.</p>'}
+  else{var up=authMode==='up';g='<span class="lock">'+LOCK+'</span><div class="seg auth-seg" role="group" aria-label="Criar conta ou entrar"><button type="button" data-auth="up" aria-pressed="'+up+'">Criar conta</button><button type="button" data-auth="in" aria-pressed="'+!up+'">Entrar</button></div><h2>'+(up?'Cria a tua conta':'Entra na tua conta')+'</h2><p>Com uma conta grátis tens o portfólio, a pesquisa, os simuladores e a secção Aprender. As tuas transações ficam guardadas em privado.</p><form class="auth-f" data-auth-form style="width:100%;max-width:360px;display:grid;gap:10px;text-align:left">'+(up?'<label class="f">Nome<input class="in" name="nome" autocomplete="name" maxlength="60" value="'+daEsc(authName)+'"></label>':'')+'<label class="f">Email<input class="in" name="email" type="email" required autocomplete="email" value="'+daEsc(authEmail)+'"></label><label class="f">Palavra-passe<span class="pw-wrap"><input class="in" name="pw" type="password" required minlength="8" autocomplete="'+(up?'new-password':'current-password')+'"><button type="button" class="pw-eye" data-pw-toggle aria-pressed="false">Mostrar</button></span>'+(up?'<span class="cap">Pelo menos 8 caracteres.</span>':'')+'</label><button class="btn pri" type="submit" style="justify-content:center">'+(up?'Criar conta':'Entrar')+'</button><p class="note auth-msg" role="alert" style="text-align:center"></p></form>'+(up?'':'<p class="sub"><button class="del" type="button" data-auth="reset">Esqueci-me da palavra-passe</button></p>')+'<p class="sub">As notícias e as histórias continuam abertas a todos.</p>'}
   document.querySelectorAll('.gate-in').forEach(function(x){x.innerHTML=g});
   if(authPw){var pf=document.querySelector('[data-auth-form] [name=pw]');if(pf)pf.value=authPw;authPw='';var nf=document.querySelector('[data-auth-form] [name=nome]');if(nf&&!nf.value)nf.focus({preventScroll:true})}
-  ['view-pf','view-sr'].forEach(function(id){var v=$(id);if(!v)return;if(auth.state==='in')v.removeAttribute('data-locked');else v.setAttribute('data-locked','')})}
+  ['view-pf','view-sr','view-sim','view-ap'].forEach(function(id){var v=$(id);if(!v)return;if(auth.state==='in')v.removeAttribute('data-locked');else v.setAttribute('data-locked','')})}
 window.__daSetAuth=function(n,a){auth.name=n||'';auth.avatar=a||'';renderAuth()};
 function initAuth(){use('user').then(function(u){if(!u)return null;return u.me()}).then(function(me){if(me&&me.id){daRemember();auth.state='in';auth.name=me.name||'';auth.avatar=me.avatarUrl||''}else auth.state='out'},function(){auth.state='out'}).then(function(){renderAuth();if(curTab!=='news')setTab(curTab,false);maybeStartAlerts();renderAlertsBar();markNews()})}
 
@@ -7010,11 +7013,15 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
   /* ---------- Instagram ---------- */
   var IG='https://www.instagram.com/dailyalpha.app/',IGSVG='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',IGBIG='<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
-  window.daStoryEnd=function(sh){if(!sh)return;
-    sh.innerHTML='<div class="ig-end"><div class="sbars">'+Array.prototype.map.call(document.querySelectorAll('#viewer .sbars span')||[],function(){return '<span class="done"><i></i></span>'}).join('')+'</div>'+
+  window.daStoryEnd=function(sh){if(!sh)return;var M=window.__daStoryMore||0;
+    sh.innerHTML='<div class="ig-end"><div class="sbars">'+(M?Array.apply(null,Array(3+M)).map(function(_,k){return '<span class="'+(k<3?'done':'')+'"><i></i></span>'}).join(''):Array.prototype.map.call(document.querySelectorAll('#viewer .sbars span')||[],function(){return '<span class="done"><i></i></span>'}).join(''))+'</div>'+
       '<button class="sclose ig-x" data-sclose aria-label="'+L('Fechar','Close')+'">✕</button>'+
+      (M?'<div class="ig-mid"><span class="ig-badge">'+IGBIG+'</span><h2>'+L('Há mais '+M+' notícias hoje','There are '+M+' more stories today')+'</h2><p>'+L('Cria uma conta grátis para veres o resto das histórias. E segue-nos no Instagram para as receberes todas as manhãs.','Create a free account to see the rest of the stories. And follow us on Instagram to get them every morning.')+'</p>'+
+      '<button type="button" class="sg-c" data-porta="criar">'+L('Criar conta grátis','Create free account')+'</button>'+
+      '<a class="ig-btn" href="'+IG+'" target="_blank" rel="noopener">'+IGSVG+L(' Seguir @dailyalpha.app',' Follow @dailyalpha.app')+'</a>'+
+      '<button type="button" class="sg-e" data-porta="entrar">'+L('Já tenho conta: entrar','I have an account: sign in')+'</button></div>':
       '<div class="ig-mid"><span class="ig-badge">'+IGBIG+'</span><h2>'+L('Gostaste?','Enjoyed it?')+'</h2><p>'+L('Segue-nos no Instagram e recebe as notícias do dia em histórias, todas as manhãs.','Follow us on Instagram and get the day’s news as stories, every morning.')+'</p>'+
-      '<a class="ig-btn" href="'+IG+'" target="_blank" rel="noopener">'+IGSVG+L(' Seguir @dailyalpha.app',' Follow @dailyalpha.app')+'</a></div>'+
+      '<a class="ig-btn" href="'+IG+'" target="_blank" rel="noopener">'+IGSVG+L(' Seguir @dailyalpha.app',' Follow @dailyalpha.app')+'</a></div>')+
       '<div class="ig-nav"><button data-sprev>‹ '+L('Voltar','Back')+'</button><button data-sclose>'+L('Fechar','Close')+'</button></div></div>'};
   function igCard(){return '<section class="capa-sec ig-card" aria-label="Instagram"><span class="ig-badge">'+IGBIG+'</span><div><h2>'+L('Segue-nos no Instagram','Follow us on Instagram')+'</h2><p>'+L('As notícias do dia em histórias, todas as manhãs. Rápido de ver, fácil de perceber.','The day’s news as stories, every morning. Quick to watch, easy to understand.')+'</p></div><a class="ig-btn" href="'+IG+'" target="_blank" rel="noopener">'+IGSVG+L(' Seguir no Instagram',' Follow on Instagram')+'</a></section>'}
   window.daIgCard=igCard;
@@ -7261,5 +7268,26 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(off){off.disabled=true;unsubscribe().then(function(){draw()})}});
   function start(){if(place()){resync();return}var n=0,t=setInterval(function(){if(place()||++n>60){clearInterval(t);resync()}},500)}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();</script>
+<script id="da-porta-js">(function(){
+  var EN=window.DA_LANG==='en';function L(a,b){return EN?b:a}
+  window.daIsAnon=function(){try{return !Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)})}catch(e){return true}};
+  var st=document.createElement('style');st.textContent='#viewer .da-gate{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%);z-index:5;background:var(--surface,#121a2e);border:1px solid var(--accent,#6c9bff);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:10px;color:var(--ink,#e8edf7)}#viewer .da-gate h3{margin:0;font-size:22px}#viewer .da-gate p{margin:0;color:var(--muted,#a9b6d3);line-height:1.5}#viewer .da-gate .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}#viewer .da-gate small{color:var(--muted,#8d9bbb)}';document.head.appendChild(st);
+  function track(n){try{if(window.daTrack)window.daTrack(n,{})}catch(e){}}
+  window.daGateSheet=function(sh,resto){track('porta_historias');
+    sh.innerHTML='<button class="x" type="button" data-sclose aria-label="'+L('Fechar','Close')+'" style="position:absolute;top:14px;right:14px;z-index:6">✕</button>'+
+    '<div class="da-gate"><h3>'+(resto>0?L('Há mais '+resto+' notícias hoje','There are '+resto+' more stories today'):L('Continua com a tua conta','Continue with your account'))+'</h3>'+
+    '<p>'+L('Cria uma conta grátis para leres todas, guardares o teu portfólio e receberes alertas de preço.','Create a free account to read them all, save your portfolio and get price alerts.')+'</p>'+
+    '<div class="row"><button type="button" class="btn pri" data-porta="criar">'+L('Criar conta grátis','Create free account')+'</button><button type="button" class="btn" data-porta="entrar">'+L('Já tenho conta: entrar','I have an account: sign in')+'</button></div>'+
+    '<small>'+L('Sem cartão. Entra com Google ou email.','No card needed. Use Google or email.')+'</small></div>'};
+  function abrir(modo){track(modo==='entrar'?'porta_entrar':'porta_criar');
+    var x=document.querySelector('#viewer:not([hidden]) [data-sclose]');if(x)x.click();
+    var o=document.querySelector('[data-auth="open"]');if(o)o.click();
+    if(modo==='entrar')setTimeout(function(){var b=document.querySelector('[data-auth="in"]');if(b)b.click()},80)}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-porta]');if(b){e.preventDefault();abrir(b.getAttribute('data-porta'))}
+  });
+  // ?conta=criar ou ?conta=entrar (vindo das páginas dos dias)
+  try{var q=new URLSearchParams(location.search),m=q.get('conta');if(m==='criar'||m==='entrar'){q.delete('conta');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+    var n=0,t=setInterval(function(){var o=document.querySelector('[data-auth="open"]');if(o||++n>40){clearInterval(t);if(o&&window.daIsAnon())abrir(m)}},150)}}catch(e){}
 })();</script>
 </body></html>
