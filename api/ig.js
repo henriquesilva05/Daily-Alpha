@@ -8,7 +8,7 @@
 const RAW = 'https://raw.githubusercontent.com/henriquesilva05/Daily-Alpha/media/';
 const FILES = { 'post.jpg': 'image/jpeg', 'historia.jpg': 'image/jpeg', 'reel.mp4': 'video/mp4', 'meta.json': 'application/json' };
 const SITE = 'https://www.dailyalpha.pt';
-const V = 'v21.0';
+const V = 'v26.0';
 
 function lisbon() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
