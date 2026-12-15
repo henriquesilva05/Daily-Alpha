@@ -1,4 +1,4 @@
-// Publicação automática no Instagram (post do feed, história e Reel), todos os dias às 9:45 de Lisboa.
+// Publicação automática no Instagram, todos os dias às 9:45 de Lisboa (por omissão só o post do feed).
 //   GET /api/ig?action=media&f=post.jpg -> serve as imagens/vídeo do dia (o Instagram vai buscá-las aqui)
 //   GET /api/ig?action=run              -> chamado pelo pg_cron de 5 em 5 minutos de manhã:
 //        a partir das 9:35 prepara as publicações; a partir das 9:45 publica-as (uma só vez por dia)
@@ -65,7 +65,10 @@ async function run() {
   const ig = await A.userId();
   const url = f => `${SITE}/api/ig?action=media&f=${f}&d=${now.day}`;
   // 1) preparar (contentores)
-  const want = { post: !!m.post, story: !!m.story, reel: !!m.reel };
+  // o que publicar sozinho: por omissão só o post do feed (a história leva o autocolante do link,
+  // que a API não permite, e o Reel não é publicado). Para mudar: variável IG_PUBLISH=post,story,reel
+  const on = String(process.env.IG_PUBLISH || 'post').split(',').map(x => x.trim());
+  const want = { post: !!m.post && on.includes('post'), story: !!m.story && on.includes('story'), reel: !!m.reel && on.includes('reel') };
   for (const k of Object.keys(want)) {
     if (!want[k] || row.containers[k] || row.published[k]) continue;
     try {
