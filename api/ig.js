@@ -48,10 +48,20 @@ function api() {
   return { tok, call, userId };
 }
 
+// a versão exata do ramo "media" (o raw.githubusercontent.com guarda cópias antigas uns minutos)
+async function headSha() {
+  try {
+    const r = await fetch('https://api.github.com/repos/henriquesilva05/Daily-Alpha/commits/media', { headers: { Accept: 'application/vnd.github.sha', 'User-Agent': 'daily-alpha' } });
+    const t = (await r.text()).trim();
+    return /^[0-9a-f]{40}$/.test(t) ? t : null;
+  } catch { return null; }
+}
+const RAWAT = sha => sha ? `https://raw.githubusercontent.com/henriquesilva05/Daily-Alpha/${sha}/` : RAW;
 async function meta() {
-  const r = await fetch(RAW + 'meta.json?t=' + Date.now(), { cache: 'no-store' });
+  const sha = await headSha();
+  const r = await fetch(RAWAT(sha) + 'meta.json', { cache: 'no-store' });
   if (!r.ok) return null;
-  try { return await r.json(); } catch { return null; }
+  try { const m = await r.json(); m._sha = sha; return m; } catch { return null; }
 }
 
 async function run() {
@@ -63,7 +73,7 @@ async function run() {
   let row = (await getRow(now.day)) || { day: now.day, containers: {}, published: {}, errors: {} };
   if (row.done) return { ok: true, reason: 'já publicado hoje', row };
   const ig = await A.userId();
-  const url = f => `${SITE}/api/ig?action=media&f=${f}&d=${now.day}`;
+  const url = f => `${SITE}/api/ig?action=media&f=${f}&d=${now.day}` + (m._sha ? `&s=${m._sha}` : '');
   // 1) preparar (contentores)
   // o que publicar sozinho: por omissão só o post do feed (a história leva o autocolante do link,
   // que a API não permite, e o Reel não é publicado). Para mudar: variável IG_PUBLISH=post,story,reel
@@ -107,7 +117,8 @@ export default async function handler(req, res) {
     if (action === 'media') {
       const f = String(req.query.f || '');
       if (!FILES[f]) { res.status(404).end(); return; }
-      const r = await fetch(RAW + f + '?t=' + encodeURIComponent(String(req.query.d || '')));
+      const sha = /^[0-9a-f]{40}$/.test(String(req.query.s || '')) ? String(req.query.s) : null;
+      const r = await fetch(RAWAT(sha) + f);
       if (!r.ok) { res.status(404).end(); return; }
       const buf = Buffer.from(await r.arrayBuffer());
       res.setHeader('Content-Type', FILES[f]);
