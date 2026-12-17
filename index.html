@@ -863,6 +863,55 @@ img,video,canvas{max-width:100%}
 .da-prof .dp-confirm{display:grid;gap:10px}
 .da-prof [hidden]{display:none!important}
 .da-prof .dp-busy{opacity:.6;pointer-events:none}
+
+/* perfil, versão 2 */
+.da-prof{width:min(480px,calc(100vw - 24px));border-radius:24px;overflow:hidden auto;overscroll-behavior:contain}
+.da-prof .dp-in{padding:0 0 22px;gap:16px}
+.da-prof .dp-cover{position:relative;height:118px;display:flex;align-items:flex-start;justify-content:space-between;padding:16px 16px 0 22px;
+  background:radial-gradient(60% 120% at 90% 0%,rgba(52,211,153,.35),transparent 60%),radial-gradient(70% 140% at 0% 100%,rgba(126,164,255,.45),transparent 65%),linear-gradient(135deg,#1d3a8a,#0b1430)}
+.da-prof .dp-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 28px);-webkit-mask:linear-gradient(180deg,#000,transparent);mask:linear-gradient(180deg,#000,transparent);pointer-events:none}
+.da-prof .dp-kick{position:relative;z-index:1;color:rgba(255,255,255,.9);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding-top:8px}
+.da-prof .dp-cover .dp-x{position:relative;z-index:1;color:#fff;background:rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+.da-prof .dp-cover .dp-x:hover{background:rgba(255,255,255,.26);color:#fff}
+.da-prof .dp-id{display:grid;justify-items:center;text-align:center;gap:4px;margin-top:-58px;padding:0 22px;position:relative;z-index:1}
+.da-prof .dp-av-row{display:block}
+.da-prof .dp-av-wrap{position:relative;width:108px;height:108px}
+.da-prof .dp-av{width:108px;height:108px;border:4px solid var(--surface);box-shadow:0 10px 30px -10px rgba(0,0,0,.6);box-sizing:border-box}
+.da-prof .dp-cam{position:absolute;right:0;bottom:2px;width:36px;height:36px;border-radius:50%;border:3px solid var(--surface);background:var(--accent);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .15s}
+.da-prof .dp-cam:hover{transform:scale(1.08)}
+.da-prof .dp-name{margin:10px 0 0;font-size:24px;line-height:1.15;word-break:break-word}
+.da-prof .dp-mail{margin:0;color:var(--muted);font-size:14.5px;word-break:break-all}
+.da-prof .dp-badges{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.da-prof .dp-badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent);border:1px solid var(--line);color:var(--ink)}
+.da-prof .dp-av-act{display:flex;gap:14px;justify-content:center;margin-top:8px}
+.da-prof .dp-link{border:0;background:none;padding:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--accent);cursor:pointer}
+.da-prof .dp-link:hover{text-decoration:underline}
+.da-prof .dp-link.dp-rm{color:var(--muted)}
+.da-prof .dp-link.dp-rm:hover{color:var(--down)}
+.da-prof .dp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 22px}
+.da-prof .dp-stat{display:grid;justify-items:center;gap:2px;padding:14px 6px 12px;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 3%,var(--surface));color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:border-color .15s,transform .15s}
+.da-prof .dp-stat:hover{border-color:var(--accent);transform:translateY(-2px)}
+.da-prof .dp-si{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft,color-mix(in srgb,var(--accent) 15%,transparent));color:var(--accent);margin-bottom:4px}
+.da-prof .dp-si svg{width:17px;height:17px}
+.da-prof .dp-n{font-size:22px;line-height:1.1;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.da-prof .dp-card{margin:0 22px;border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:12px;background:color-mix(in srgb,var(--ink) 2%,var(--surface))}
+.da-prof .dp-card h3{display:flex;align-items:center;gap:8px;font-size:15.5px}
+.da-prof .dp-card h3 svg,.da-prof .dp-out svg,.da-prof .dp-dz summary svg{width:18px;height:18px;flex:none}
+.da-prof .dp-card h3 svg{color:var(--accent)}
+.da-prof .dp-lockin{position:relative;display:block}
+.da-prof .dp-lockin svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none}
+.da-prof .dp-lockin .in{width:100%;padding-right:38px}
+.da-prof .dp-save{align-items:center}
+.da-prof .dp-out{margin:0 22px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;transition:color .15s,border-color .15s}
+.da-prof .dp-out:hover{color:var(--down);border-color:color-mix(in srgb,var(--down) 45%,var(--line))}
+.da-prof .dp-dz{margin:0 22px}
+.da-prof .dp-dz summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;padding:4px}
+.da-prof .dp-dz summary::-webkit-details-marker{display:none}
+.da-prof .dp-dz summary:hover{color:var(--down)}
+.da-prof .dp-dz[open] summary{margin-bottom:10px}
+.da-prof:focus{outline:none}
+.da-prof .dp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:420px){.da-prof .dp-stats,.da-prof .dp-card,.da-prof .dp-out,.da-prof .dp-dz{margin-left:16px;margin-right:16px}.da-prof .dp-stats{padding:0 16px;margin:0}.da-prof .dp-card{padding:14px}}
 </style>
 <style id="da-analysis-css">
 .cxm{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;position:relative}
@@ -6788,22 +6837,33 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function build(){
     if(dlg)return dlg;
     dlg=document.createElement('dialog');dlg.className='da-prof';dlg.id='da-prof';dlg.setAttribute('aria-labelledby','dp-h');
+    var IC={pf:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',fav:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',al:'<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',out:'<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/>',warn:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+    function ic(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>'}
     dlg.innerHTML='<div class="dp-in">'+
-      '<div class="dp-head"><h2 id="dp-h">'+T('O meu perfil','My profile')+'</h2><button type="button" class="dp-x" data-dp-close aria-label="'+T('Fechar','Close')+'">×</button></div>'+
-      '<div class="dp-av-row"><img class="dp-av" alt="'+T('A tua foto de perfil','Your profile photo')+'"><div class="dp-av-act">'+
-        '<button type="button" class="btn sm" data-dp-photo>'+T('Mudar foto','Change photo')+'</button>'+
-        '<button type="button" class="del" data-dp-rmphoto>'+T('Remover foto','Remove photo')+'</button>'+
-        '<input type="file" id="dp-file" accept="image/jpeg,image/png,image/webp" hidden></div></div>'+
-      '<p class="dp-msg dp-photo-msg" role="status"></p>'+
+      '<div class="dp-cover"><span class="dp-kick">'+T('O meu perfil','My profile')+'</span><button type="button" class="dp-x" data-dp-close aria-label="'+T('Fechar','Close')+'">×</button></div>'+
+      '<div class="dp-id"><div class="dp-av-row"><div class="dp-av-wrap"><img class="dp-av" alt="'+T('A tua foto de perfil','Your profile photo')+'">'+
+        '<button type="button" class="dp-cam" data-dp-photo aria-label="'+T('Mudar foto','Change photo')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button></div></div>'+
+        '<h2 id="dp-h" class="dp-name"></h2><p class="dp-mail"></p>'+
+        '<div class="dp-badges"><span class="dp-badge dp-via"></span><span class="dp-badge dp-since" hidden></span></div>'+
+        '<div class="dp-av-act"><button type="button" class="dp-link" data-dp-photo>'+T('Mudar foto','Change photo')+'</button><button type="button" class="dp-link dp-rm" data-dp-rmphoto>'+T('Remover foto','Remove photo')+'</button>'+
+        '<input type="file" id="dp-file" accept="image/jpeg,image/png,image/webp" hidden></div>'+
+        '<p class="dp-msg dp-photo-msg" role="status"></p></div>'+
+      '<div class="dp-stats">'+
+        '<button type="button" class="dp-stat" data-dp-go="pf"><span class="dp-si">'+ic('pf')+'</span><b class="dp-n" data-dp-n="pf">–</b><span>'+T('Posições','Holdings')+'</span></button>'+
+        '<button type="button" class="dp-stat" data-dp-go="pf"><span class="dp-si">'+ic('fav')+'</span><b class="dp-n" data-dp-n="fav">–</b><span>'+T('Favoritos','Watchlist')+'</span></button>'+
+        '<button type="button" class="dp-stat" data-dp-go="pf"><span class="dp-si">'+ic('al')+'</span><b class="dp-n" data-dp-n="al">–</b><span>'+T('Alertas','Alerts')+'</span></button></div>'+
+      '<section class="dp-card"><h3>'+ic('user')+T('Dados pessoais','Personal details')+'</h3>'+
       '<form data-dp-form novalidate><label class="f">'+T('Nome','Name')+'<input class="in" id="dp-nome" name="nome" autocomplete="name" maxlength="60" required></label>'+
-        '<label class="f">Email<input class="in" id="dp-email" readonly></label><span class="cap dp-via"></span>'+
-        '<button class="btn pri" type="submit" style="justify-self:start">'+T('Guardar alterações','Save changes')+'</button><p class="dp-msg dp-form-msg" role="status"></p></form>'+
-      '<section class="dp-danger" aria-labelledby="dp-dh"><h3 id="dp-dh">'+T('Apagar conta','Delete account')+'</h3>'+
+        '<label class="f">Email<span class="dp-lockin">'+ic('lock')+'<input class="in" id="dp-email" readonly></span></label>'+
+        '<div class="dp-row dp-save"><button class="btn pri" type="submit">'+T('Guardar alterações','Save changes')+'</button><p class="dp-msg dp-form-msg" role="status"></p></div></form></section>'+
+      '<button type="button" class="dp-out" data-dp-logout>'+ic('out')+T('Sair da conta','Sign out')+'</button>'+
+      '<details class="dp-dz"><summary>'+ic('warn')+T('Apagar conta','Delete account')+'</summary>'+
+      '<section class="dp-danger" aria-labelledby="dp-dh"><h3 id="dp-dh" class="dp-sr">'+T('Apagar conta','Delete account')+'</h3>'+
         '<p>'+T('Apaga para sempre a tua conta, o teu portfólio, os favoritos, os alertas e a tua foto. Não é possível desfazer.','Permanently deletes your account, portfolio, watchlist, alerts and photo. This can’t be undone.')+'</p>'+
         '<button type="button" class="btn dp-danger-btn" data-dp-del>'+T('Apagar a minha conta','Delete my account')+'</button>'+
         '<div class="dp-confirm" hidden><label class="f"><span>'+T('Para confirmar, escreve ','To confirm, type ')+'<b>'+WORD+'</b></span><input class="in" id="dp-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>'+
           '<div class="dp-row"><button type="button" class="btn dp-danger-btn go" data-dp-del-go disabled>'+T('Apagar definitivamente','Delete permanently')+'</button><button type="button" class="btn" data-dp-del-cancel>'+T('Cancelar','Cancel')+'</button></div>'+
-          '<p class="dp-msg dp-del-msg" role="alert"></p></div></section></div>';
+          '<p class="dp-msg dp-del-msg" role="alert"></p></div></section></details></div>';
     document.body.appendChild(dlg);
     dlg.addEventListener('click',onClick);
     dlg.addEventListener('submit',onSave);
@@ -6816,11 +6876,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function msg(sel,text,kind){var m=q(sel);if(!m)return;m.textContent=text||'';m.className='dp-msg '+sel.slice(1)+(kind?' '+kind:'')}
   function fill(){q('.dp-av').src=photoOf(user);q('#dp-nome').value=nameOf(user);q('#dp-email').value=user.email||'';
     q('.dp-via').textContent=provider(user)==='google'?T('Entras com a tua conta Google.','You sign in with your Google account.'):T('Entras com email e palavra-passe.','You sign in with email and password.');
-    var md=user.user_metadata||{};q('[data-dp-rmphoto]').hidden=!(md.da_avatar||(md.da_avatar==null&&(md.avatar_url||md.picture)))}
+    var md=user.user_metadata||{};q('[data-dp-rmphoto]').hidden=!(md.da_avatar||(md.da_avatar==null&&(md.avatar_url||md.picture)));decorate()}
+  function decorate(){q('.dp-name').textContent=nameOf(user);q('.dp-mail').textContent=user.email||'';
+    q('.dp-via').innerHTML=provider(user)==='google'?'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.8-5.4 3.8-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.4 14.6 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12s4.3 9.6 9.6 9.6c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6H12z"/></svg>'+T('Conta Google','Google account'):T('Email e palavra-passe','Email and password');
+    var d=user.created_at?new Date(user.created_at):null,M=EN?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    var sn=q('.dp-since');if(d&&!isNaN(d)){sn.hidden=false;sn.textContent=T('Membro desde ','Member since ')+M[d.getMonth()]+' '+d.getFullYear()}else sn.hidden=true;
+    var pf=window.__pf,n={pf:'–',fav:'–',al:'–'};try{var R=pf&&pf.summary&&pf.summary();if(R&&R.list)n.pf=R.list.filter(function(P){return P.qty>0}).length}catch(e){}
+    try{if(pf&&pf.favs)n.fav=pf.favs().length}catch(e){}try{if(pf&&pf.alerts)n.al=pf.alerts()}catch(e){}
+    Object.keys(n).forEach(function(k){var el=q('[data-dp-n="'+k+'"]');if(el)el.textContent=n[k]})}
   function open(){var c=sb();if(!c)return;build();
     c.auth.getUser().then(function(r){user=r&&r.data&&r.data.user;if(!user){location.reload();return}
-      fill();msg('.dp-photo-msg');msg('.dp-form-msg');resetDelete();
-      if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');setTimeout(function(){q('#dp-nome').focus({preventScroll:true})},30)})}
+      fill();msg('.dp-photo-msg');msg('.dp-form-msg');resetDelete();q('.dp-dz').open=false;
+      if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');setTimeout(function(){dlg.setAttribute('tabindex','-1');dlg.focus({preventScroll:true})},30)})}
   function close(){if(!dlg)return;if(dlg.close)dlg.close();else dlg.removeAttribute('open')}
   function resetDelete(){q('.dp-confirm').hidden=true;q('[data-dp-del]').hidden=false;q('#dp-confirm').value='';q('[data-dp-del-go]').disabled=true;msg('.dp-del-msg')}
 
@@ -6872,7 +6939,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     else if(t.closest('[data-dp-del]')){q('[data-dp-del]').hidden=true;q('.dp-confirm').hidden=false;q('#dp-confirm').focus()}
     else if(t.closest('[data-dp-del-cancel]'))resetDelete();
     else if(t.closest('[data-dp-del-go]'))deleteAccount();
-    else if(t.closest('[data-dp-home]'))location.href='/'}
+    else if(t.closest('[data-dp-home]'))location.href='/';
+    else if(t.closest('[data-dp-go]')){close();var tb=document.querySelector('.topbar .tab[data-tab="'+t.closest('[data-dp-go]').getAttribute('data-dp-go')+'"]');if(tb)tb.click()}
+    else if(t.closest('[data-dp-logout]')){close();var o=document.querySelector('#acct [data-auth="out"]');if(o)o.click()}}
 
   /* Torna a foto e o nome no cabeçalho num botão que abre o perfil */
   function wire(){var box=document.getElementById('acct');if(!box)return;var a=box.querySelector('.acct');if(!a||a.querySelector('.acct-btn'))return;
