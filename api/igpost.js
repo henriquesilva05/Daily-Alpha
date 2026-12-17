@@ -30,6 +30,14 @@ export default async function handler(req, res) {
     const pg = await browser.newPage();
     await pg.setContent(postHtml(post, day), { waitUntil: 'load' });
     await pg.evaluate(() => document.fonts.ready);
+    // o modelo ajusta o tamanho do texto ao espaço; volta a ajustar agora que as letras já carregaram
+    await pg.evaluate(() => {
+      const w = document.getElementById('w'); if (!w) return;
+      const els = [['h', 76, 56], ['t', 34, 27], ['x', 31, 26]];
+      els.forEach(a => { const el = document.getElementById(a[0]); if (el) el.style.fontSize = a[1] + 'px'; });
+      const fits = () => w.scrollHeight <= w.clientHeight + 1;
+      for (let k = 0; k < 40 && !fits(); k++) { let ch = false; els.forEach(a => { const el = document.getElementById(a[0]); if (el && !fits() && a[1] > a[2]) { a[1] -= 2; el.style.fontSize = a[1] + 'px'; ch = true; } }); if (!ch) break; }
+    });
     await new Promise(r => setTimeout(r, 300));
     const jpg = await pg.screenshot({ type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: 1080, height: 1350 } });
     if (req.query.fmt === 'b64') { res.setHeader('Cache-Control', 'no-store'); res.status(200).json({ day, b64: Buffer.from(jpg).toString('base64') }); return; }
