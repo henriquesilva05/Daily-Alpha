@@ -5,6 +5,7 @@
 //   GET /api/ig?action=status           -> estado do dia (sem segredos)
 // A tarefa diária põe os ficheiros no ramo "media" do GitHub (só os do dia: o ramo é substituído).
 // Precisa da variável IG_TOKEN na Vercel (token da Meta com instagram_content_publish).
+import { caption as igCaption, newsDay } from '../lib/igpost.js';
 const RAW = 'https://raw.githubusercontent.com/henriquesilva05/Daily-Alpha/media/';
 const FILES = { 'post.jpg': 'image/jpeg', 'historia.jpg': 'image/jpeg', 'reel.mp4': 'video/mp4', 'meta.json': 'application/json' };
 const SITE = 'https://www.dailyalpha.pt';
@@ -68,8 +69,14 @@ async function run() {
   const A = api(), now = lisbon();
   if (!A.tok) return { ok: false, reason: 'Falta a variável IG_TOKEN na Vercel.' };
   if (now.min < 9 * 60 + 35 || now.min > 12 * 60) return { ok: true, reason: 'fora da janela (9:35–12:00)' };
-  const m = await meta();
-  if (!m || m.day !== now.day) return { ok: true, reason: 'os ficheiros de hoje ainda não chegaram' };
+  // o post do feed é feito pelo próprio site, com as notícias de hoje guardadas na base de dados;
+  // a história e o Reel (se estiverem ligados em IG_PUBLISH) continuam a vir do ramo "media"
+  const d = await newsDay(now.day);
+  const post0 = d && d.posts && d.posts[0];
+  if (!post0) return { ok: true, reason: 'as notícias de hoje ainda não estão guardadas' };
+  let m = await meta();
+  if (!m || m.day !== now.day) m = { day: now.day };
+  m.post = 'gerado'; m.caption = igCaption(post0);
   let row = (await getRow(now.day)) || { day: now.day, containers: {}, published: {}, errors: {} };
   if (row.done) return { ok: true, reason: 'já publicado hoje', row };
   const ig = await A.userId();
@@ -83,7 +90,12 @@ async function run() {
     if (!want[k] || row.containers[k] || row.published[k]) continue;
     try {
       let p;
-      if (k === 'post') p = { image_url: url(m.post), caption: m.caption || '' };
+      if (k === 'post') {
+        const img = `${SITE}/api/igpost?d=${now.day}&v=${encodeURIComponent(String(post0.titulo || '').slice(0, 40))}`;
+        const chk = await fetch(img); // gera a imagem (e fica em cache) antes de a pedir ao Instagram
+        if (!chk.ok || !String(chk.headers.get('content-type') || '').startsWith('image/')) throw new Error('não consegui gerar a imagem do post (' + chk.status + ')');
+        p = { image_url: img, caption: m.caption || '' };
+      }
       if (k === 'story') p = { image_url: url(m.story), media_type: 'STORIES' };
       if (k === 'reel') p = { video_url: url(m.reel), media_type: 'REELS', caption: m.reel_caption || m.caption || '', share_to_feed: 'true' };
       const c = await A.call(`${ig}/media`, p, 'POST');
@@ -131,7 +143,8 @@ export default async function handler(req, res) {
     if (action === 'status') {
       const now = lisbon(), m = await meta(), row = await getRow(now.day).catch(() => null);
       let conta = null; if (process.env.IG_TOKEN) { try { const A = api(), id = await A.userId(); const u = await A.call(id, { fields: 'username' }); conta = '@' + u.username; } catch (e) { conta = 'erro: ' + String(e.message || e).slice(0, 160); } }
-      res.status(200).json({ hoje: now.day, token: !!process.env.IG_TOKEN, conta, ficheiros_de_hoje: !!(m && m.day === now.day), publicado: row ? row.published : {}, erros: row ? row.errors : {} });
+      const nd = await newsDay(now.day).catch(() => null);
+      res.status(200).json({ hoje: now.day, token: !!process.env.IG_TOKEN, conta, noticias_de_hoje: !!(nd && nd.posts && nd.posts.length), ficheiros_de_hoje: !!(m && m.day === now.day), publicado: row ? row.published : {}, erros: row ? row.errors : {} });
       return;
     }
     res.status(400).json({ error: 'action' });

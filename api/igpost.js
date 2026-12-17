@@ -3,20 +3,12 @@
 // As notícias vêm da base de dados (a tarefa diária guarda-as todas as manhãs).
 import chromium from '@sparticuz/chromium';
 import puppeteer from 'puppeteer-core';
-import { postHtml } from '../lib/igpost.js';
+import { postHtml, newsDay } from '../lib/igpost.js';
 
 export const config = { maxDuration: 60 };
 
 function lisbonDay() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-}
-export async function newsDay(day) {
-  const u = process.env.SUPABASE_URL, k = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const r = await fetch(`${u}/rest/v1/site_content?key=eq.news&select=data`, { headers: { apikey: k, Authorization: `Bearer ${k}` } });
-  if (!r.ok) throw new Error('db ' + r.status);
-  const rows = await r.json();
-  const dias = (rows && rows[0] && rows[0].data && rows[0].data.dias) || [];
-  return dias.find(x => x && x.data === day) || null;
 }
 
 export default async function handler(req, res) {

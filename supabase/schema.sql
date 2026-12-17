@@ -204,3 +204,17 @@ alter table public.ig_posts enable row level security;
 revoke all on public.ig_posts from anon, authenticated;
 grant all on public.ig_posts to service_role;
 -- select cron.schedule('daily-alpha-instagram', '*/5 8-11 * * *', $$select net.http_get('https://www.dailyalpha.pt/api/ig?action=run', timeout_milliseconds := 60000)$$);
+
+-- Aviso na véspera da data ex-dividendo (api/alerts.js?action=div-check)
+alter table public.alert_runs add column if not exists div_last_day text;
+create table if not exists public.div_alerts_sent (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  symbol text not null,
+  ex_date date not null,
+  sent_at timestamptz not null default now(),
+  primary key (user_id, symbol, ex_date)
+);
+alter table public.div_alerts_sent enable row level security;
+revoke all on public.div_alerts_sent from anon, authenticated;
+grant all on public.div_alerts_sent to service_role;
+-- select cron.schedule('daily-alpha-dividendos', '5 16,17 * * *', $$select net.http_get('https://www.dailyalpha.pt/api/alerts?action=div-check', timeout_milliseconds := 60000)$$);

@@ -294,6 +294,11 @@ a.day:hover{border-color:var(--accent);transform:translateY(-2px)}
 .emp-k b.up,.lv-c.up{color:var(--up)}.emp-k b.dn,.lv-c.dn{color:var(--dn)}
 .emp-live .lv-p{font:800 24px/1.2 var(--f-d);color:var(--bink)}.emp-live .lv-c{font-weight:700}.emp-live .lv-t{font-size:12.5px}
 .emp-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px}
+.ec-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ec-h h2{margin:0}.ec-r{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px}
+.ec-r button{border:0;background:transparent;color:var(--muted);font:700 14px var(--f-b,inherit);padding:8px 14px;border-radius:999px;cursor:pointer;min-height:36px}.ec-r button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#echart .emp-card{margin-top:12px}.ec-ch{margin:0 0 8px;color:var(--muted)}.ec-ch b.up{color:var(--up)}.ec-ch b.dn{color:var(--dn)}.ec-svg svg{display:block;width:100%;height:220px}
+.ec-ax{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);margin-top:6px}.ec-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:14px}
+.ec-k>div{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:2px}.ec-k span{font-size:13px;color:var(--muted)}.ec-k b{font-size:16px}
 .emp-card .note{margin:0 0 12px;color:var(--muted);font-size:15px}
 .ebars{display:flex;gap:3px;height:120px;align-items:stretch}
 .eb{flex:1;display:grid;grid-template-rows:1fr 1fr;min-width:3px}
@@ -787,6 +792,33 @@ var c=+q.percent_change,p=+q.close,en=document.documentElement.lang==="en",f=n=>
 el.innerHTML='<span class="lv-p">'+f(p)+' '+(q.currency||"")+'</span><span class="lv-c '+(c>0?"up":c<0?"dn":"")+'">'+(c>0?"▲ +":c<0?"▼ −":"")+f(Math.abs(c))+'%</span><span class="lv-t">'+el.dataset.lab+' · '+(q.datetime||"")+'</span>';el.hidden=false}).catch(()=>{})})();
 '''
 
+EMP_CHART_JS = r'''
+(function(){var box=document.getElementById("echart");if(!box)return;var s=box.dataset.s,mic=box.dataset.mic,en=document.documentElement.lang==="en";
+function api(tool,o){var inp={symbol:s};if(mic)inp.mic_code=mic;for(var k in o)inp[k]=o[k];var q={};Object.keys(inp).sort().forEach(function(k){q[k]=inp[k]});
+ return fetch("/api/market?server=td&tool="+tool+"&input="+encodeURIComponent(JSON.stringify(q))).then(function(r){return r.json()}).then(function(j){return JSON.parse(j.result||"null")})}
+function f(n,d){return (+n).toLocaleString(en?"en-GB":"pt-PT",{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
+var R={"1M":22,"6M":130,"1A":260,"5A":1300},cur="",all=null,sel="1A";
+function draw(){var n=R[sel],pts=all.slice(0,n).reverse();if(pts.length<2){box.querySelector(".ec-svg").innerHTML="";return}
+ var W=640,H=220,P=6,ys=pts.map(function(p){return +p.close}),mn=Math.min.apply(null,ys),mx=Math.max.apply(null,ys),rg=mx-mn||1;
+ var X=function(i){return P+i*(W-2*P)/(pts.length-1)},Y=function(v){return P+(H-2*P)*(1-(v-mn)/rg)};
+ var d=pts.map(function(p,i){return (i?"L":"M")+X(i).toFixed(1)+" "+Y(+p.close).toFixed(1)}).join(" ");
+ var ch=ys[ys.length-1]/ys[0]-1,col=ch>=0?"var(--up,#16a34a)":"var(--dn,#dc2626)";
+ box.querySelector(".ec-svg").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="'+(en?"Price chart":"Gráfico do preço")+'"><defs><linearGradient id="egr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".28"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+" L"+X(pts.length-1).toFixed(1)+" "+(H-P)+" L"+P+" "+(H-P)+' Z" fill="url(#egr)"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
+ box.querySelector(".ec-ch").innerHTML='<b class="'+(ch>=0?"up":"dn")+'">'+(ch>=0?"▲ +":"▼ −")+f(Math.abs(ch*100))+'%</b> '+(en?"in ":"em ")+({"1M":en?"1 month":"1 mês","6M":en?"6 months":"6 meses","1A":en?"1 year":"1 ano","5A":en?"5 years":"5 anos"})[sel];
+ box.querySelector(".ec-ax").innerHTML="<span>"+pts[0].datetime.split("-").reverse().join("/")+"</span><span>"+f(mn)+" – "+f(mx)+" "+cur+"</span><span>"+pts[pts.length-1].datetime.split("-").reverse().join("/")+"</span>";
+ box.querySelectorAll("[data-r]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.r===sel))})}
+box.addEventListener("click",function(e){var b=e.target.closest("[data-r]");if(!b||!all)return;sel=b.dataset.r;draw()});
+Promise.all([api("get_quote",{}).catch(function(){return null}),api("get_time_series",{interval:"1day",outputsize:1300}).catch(function(){return null}),api("get_dividends",{}).catch(function(){return null})]).then(function(x){
+ var q=x[0]&&x[0][0]||null,ts=Array.isArray(x[1])?x[1]:(x[1]&&x[1].values)||null,dv=x[2]&&x[2].dividends||[];cur=q&&q.currency||"";
+ if(!ts||ts.length<2){box.hidden=true;return}all=ts;box.hidden=false;draw();
+ var yr=ts.slice(0,260).map(function(p){return +p.close}).filter(function(v){return v>0}),k=[];
+ if(yr.length){k.push([en?"52-week low":"Mínimo de 52 semanas",f(Math.min.apply(null,yr))+" "+cur]);k.push([en?"52-week high":"Máximo de 52 semanas",f(Math.max.apply(null,yr))+" "+cur])}
+ var y=new Date();y.setFullYear(y.getFullYear()-1);var y0=y.toISOString().slice(0,10),sum=dv.filter(function(d){return d.ex_date>y0}).reduce(function(a,d){return a+(+d.amount||0)},0);
+ if(sum>0&&q&&+q.close>0)k.push([en?"Dividends (12 months)":"Dividendos (12 meses)",f(sum,sum<1?3:2)+" "+cur+" · "+f(sum/+q.close*100)+"%"]);
+ else if(q)k.push([en?"Dividends (12 months)":"Dividendos (12 meses)",en?"None":"Nenhum"]);
+ box.querySelector(".ec-k").innerHTML=k.map(function(a){return "<div><span>"+a[0]+"</span><b>"+a[1]+"</b></div>"}).join("")})})();
+'''
+
 
 def pagina_empresa(L, emp, inf, existe_dia, en_days, alt):
     sym, sl, nome, bolsa, grp, set_pt, set_en, _, d_pt, d_en = emp
@@ -817,6 +849,9 @@ def pagina_empresa(L, emp, inf, existe_dia, en_days, alt):
         bars = (f'<section class="sec"><h2>{L.t("Últimas sessões", "Recent sessions")}</h2><div class="emp-card"><p class="note">'
                 + L.t(f'Variação diária nas últimas {len(hist)} sessões: subiu em {up} e desceu em {len(hist) - up}.', f'Daily change over the last {len(hist)} sessions: up on {up} and down on {len(hist) - up}.')
                 + f'</p><div class="ebars" role="img" aria-label="{L.t("Variação diária", "Daily change")}">{bars}</div><div class="eb-axis"><span>{L.dia_mes(hist[0][0])}</span><span>{L.dia_mes(hist[-1][0])}</span></div></div></section>')
+    chart = (f'<section class="sec" id="echart" hidden data-s="{e(sym)}" data-mic="{mic}"><div class="ec-h"><h2>{L.t("Preço", "Price")}</h2>'
+             f'<div class="ec-r" role="group" aria-label="{L.t("Período", "Period")}">' + ''.join(f'<button type="button" data-r="{r}" aria-pressed="{str(r == "1A").lower()}">{L.t(r, r.replace("A", "Y"))}</button>' for r in ('1M', '6M', '1A', '5A')) + '</div></div>'
+             f'<div class="emp-card"><p class="ec-ch"></p><div class="ec-svg"></div><div class="ec-ax"></div><div class="ec-k"></div></div></section>')
     news = ''
     if inf['news']:
         items = ''
@@ -838,7 +873,7 @@ def pagina_empresa(L, emp, inf, existe_dia, en_days, alt):
     outros = [x for x in EMPRESAS if x[4] == grp and x[0] != sym]
     rel = (f'<section class="sec"><h2>{L.t("Outras empresas", "Other companies")}</h2><div class="chips">' + ''.join(f'<a href="../{x[1]}/">{e(x[2])}</a>' for x in outros)
            + f'<a href="../">{L.t("Ver todas →", "See all →")}</a></div></section>')
-    body = hero + f'<main class="wrap">{bars}{news}{tools}{rel}{cta(L)}</main><script>{EMP_JS}</script>'
+    body = hero + f'<main class="wrap">{chart}{bars}{news}{tools}{rel}{cta(L)}</main><script>{EMP_JS}{EMP_CHART_JS}</script>'
     ld = [{'@context': 'https://schema.org', '@type': 'Corporation', 'name': nome, 'tickerSymbol': sym, 'description': desc, 'url': canon},
           {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
               {'@type': 'ListItem', 'position': 1, 'name': L.t('Início', 'Home'), 'item': L.app},

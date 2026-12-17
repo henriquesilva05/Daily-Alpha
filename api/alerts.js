@@ -3,6 +3,8 @@
 //   GET /api/alerts?action=check -> verifica os alertas ativos e envia as notificações
 //   POST /api/alerts?action=news-sub   -> ativa a notificação diária das notícias (sem conta)
 //   POST /api/alerts?action=news-unsub -> desativa-a
+//   GET  /api/alerts?action=div-check  -> avisa na véspera da data ex-dividendo das ações do portfólio
+//        de quem ligou o aviso (chamada pelo pg_cron ao fim da tarde; uma vez por dia)
 //   GET  /api/alerts?action=news-send  -> envia a notificação do dia (chamada pelo pg_cron;
 //        só envia uma vez por dia, depois das 9h25 de Lisboa e com as notícias de hoje já guardadas)
 // A verificação é chamada de 20 em 20 minutos pelo Supabase (pg_cron) e tem um travão
@@ -12,6 +14,7 @@
 import crypto from 'node:crypto';
 import webpush from 'web-push';
 import { hasFinnhub, isUS, fhQuote } from '../lib/finnhub.js';
+import { yahooSymbol, yDividends } from '../lib/yahoo.js';
 
 const MAX_SYMBOLS = 7;          // o plano gratuito do Twelve Data aceita 8 pedidos por minuto
 const MIN_GAP_MS = 10 * 60 * 1000;
@@ -114,6 +117,95 @@ async function check() {
   return { alerts: alerts.length, symbols: pick.length, fired, sent };
 }
 
+
+/* ---------- aviso na véspera da data ex-dividendo ---------- */
+function addDays(d, n) { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+async function cacheGet(k) { try { const r = await db(`market_cache?key=eq.${encodeURIComponent(k)}&select=data,updated_at`); return r && r[0] ? r[0] : null; } catch { return null; } }
+async function cacheSet(k, data) { try { await db('market_cache?on_conflict=key', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ key: k, data, updated_at: new Date().toISOString() }) }); } catch {} }
+// dividendos anunciados (EUA): Alpha Vantage, guardados 1 dia
+async function avDivs(sym) {
+  const k = 'avdiv|' + sym, c = await cacheGet(k);
+  if (c && Date.now() - Date.parse(c.updated_at) < 20 * 3600e3) return c.data;
+  const key = process.env.ALPHA_VANTAGE_API_KEY; if (!key) return c ? c.data : [];
+  try {
+    const r = await fetch(`https://www.alphavantage.co/query?function=DIVIDENDS&symbol=${encodeURIComponent(sym)}&apikey=${key}`);
+    const j = await r.json();
+    if (Array.isArray(j.data)) { const out = j.data.slice(0, 12).map(x => ({ ex: x.ex_dividend_date, pay: x.payment_date, amt: +x.amount })).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.ex)); await cacheSet(k, out); return out; }
+  } catch {}
+  return c ? c.data : [];
+}
+// histórico (todas as bolsas): Yahoo, guardado 1 dia
+async function yDivs(sym, mic, us) {
+  const k = `div|${String(sym).toUpperCase()}|${mic || ''}`, c = await cacheGet(k);
+  if (c && Date.now() - Date.parse(c.updated_at) < 24 * 3600e3 && c.data && c.data.dividends) return c.data.dividends;
+  const ys = yahooSymbol(sym, us ? null : mic) || (us ? String(sym).toUpperCase().replace('.', '-') : null);
+  if (!ys) return [];
+  try { const d = await yDividends(ys); if (d) { await cacheSet(k, { meta: { symbol: sym, source: 'Yahoo Finance' }, dividends: d }); return d; } } catch {}
+  return c && c.data && c.data.dividends || [];
+}
+function holdings(data) {
+  const H = {};
+  for (const t of (data && data.txs) || []) {
+    const a = t.a || {}; if (!a.s || ['crypto', 'fx'].includes(a.t)) continue;
+    const k = a.s + '|' + (a.mic || '');
+    if (!H[k]) H[k] = { a, q: 0 };
+    H[k].q += (t.k === 'sell' ? -1 : 1) * (+t.q || 0);
+  }
+  return Object.values(H).filter(h => h.q > 1e-9);
+}
+function divMsg(h, ev, lang) {
+  const en = lang === 'en', nm = h.a.n ? String(h.a.n).replace(/,?\s*(Inc|Corp(oration)?|S\.?A\.?|SGPS|plc|N\.?V\.?)\.?$/i, '') : h.a.s;
+  const tot = ev.amt > 0 ? fmt(h.q * ev.amt, lang) + ' ' + (h.a.cur || '') : '';
+  const d = new Date(ev.ex + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'pt-PT', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  let body;
+  if (ev.sure) body = en ? `Tomorrow (${d}) is ${nm}’s ex-dividend date. If you still hold your ${fmt(h.q, lang)} shares at today’s close, you’ll receive ${tot ? 'about ' + tot + ' (before tax)' : 'the dividend'}.`
+                         : `Amanhã (${d}) é a data ex-dividendo da ${nm}. Se ainda tiveres as tuas ${fmt(h.q, lang)} ações no fecho de hoje, recebes ${tot ? 'cerca de ' + tot + ' (antes de impostos)' : 'o dividendo'}.`;
+  else body = en ? `${nm}’s ex-dividend date should be around ${d} (our estimate from last year). Check the exact date with your broker${tot ? '; it should be about ' + tot + ' before tax' : ''}.`
+                 : `A data ex-dividendo da ${nm} deve ser por volta de ${d} (estimativa com base no ano passado). Confirma a data exata na tua corretora${tot ? '; devem ser cerca de ' + tot + ' antes de impostos' : ''}.`;
+  return { title: en ? '💶 Dividend coming up' : '💶 Dividendo a caminho', body, url: SITE + '/#portfolio', tag: 'div-' + h.a.s + '-' + ev.ex };
+}
+async function divCheck(force) {
+  const now = lisbonNow();
+  if (!force && (now.mins < 16 * 60 || now.mins > 22 * 60)) return { skipped: 'fora de horas' };
+  const runs = await db('alert_runs?id=eq.1&select=div_last_day');
+  if (!force && runs && runs[0] && runs[0].div_last_day === now.day) return { skipped: 'já correu hoje' };
+  await db('alert_runs?id=eq.1', { method: 'PATCH', body: JSON.stringify({ div_last_day: now.day }) });
+  const rows = await db('portfolios?select=user_id,data&data->>divAlert=eq.true&limit=1000');
+  const tomorrow = addDays(now.day, 1), soon = addDays(now.day, 3);
+  const keys = vapid(); if (keys) webpush.setVapidDetails(SITE, keys.publicKey, keys.privateKey);
+  const memo = {}; let users = 0, sent = 0, events = 0;
+  for (const row of rows || []) {
+    const H = holdings(row.data); if (!H.length) continue; users++;
+    let subs = null;
+    for (const h of H) {
+      const us = isUS(h.a.s, h.a.mic);
+      const mk = h.a.s + '|' + (h.a.mic || '');
+      if (!memo[mk]) {
+        const out = [];
+        if (us) for (const x of await avDivs(String(h.a.s).toUpperCase())) if (x.ex > now.day) out.push({ ex: x.ex, amt: x.amt, sure: true });
+        if (!out.length) {
+          const past = await yDivs(h.a.s, h.a.mic, us);
+          const yearAgo = addDays(now.day, -400);
+          for (const x of past) if (x.ex_date > yearAgo) { const e = addDays(x.ex_date, 364); if (e > now.day) out.push({ ex: e, amt: +x.amount, sure: false }); }
+        }
+        memo[mk] = out.sort((a, b) => a.ex < b.ex ? -1 : 1);
+      }
+      const ev = memo[mk].find(e => e.sure ? e.ex === tomorrow : (e.ex > now.day && e.ex <= soon));
+      if (!ev) continue;
+      // uma vez por ação e por data
+      try { await db('div_alerts_sent', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: row.user_id, symbol: mk, ex_date: ev.ex }) }); }
+      catch { continue; }
+      events++;
+      if (!keys) continue;
+      if (!subs) subs = await db(`push_subs?user_id=eq.${row.user_id}&select=id,endpoint,p256dh,auth,lang`);
+      for (const s of subs) {
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(divMsg(h, ev, s.lang)), { TTL: 6 * 3600 }); sent++; }
+        catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await db(`push_subs?id=eq.${s.id}`, { method: 'DELETE' }); }
+      }
+    }
+  }
+  return { users, events, sent };
+}
 
 /* ---------- notificação diária das notícias ---------- */
 const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|push\.microsoft\.com)$/;
@@ -227,6 +319,11 @@ export default async function handler(req, res) {
       if (/limite/.test(String(e && e.message))) { res.status(429).json({ error: 'rate_limited' }); return; }
       res.status(500).json({ error: 'db' });
     }
+    return;
+  }
+  if (action === 'div-check') {
+    res.setHeader('Cache-Control', 'no-store');
+    try { res.status(200).json(await divCheck(false)); } catch (e) { res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
     return;
   }
   if (action === 'news-send') {
