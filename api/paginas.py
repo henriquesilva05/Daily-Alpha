@@ -510,6 +510,8 @@ SIDE_CSS = r"""
   .sd-tabs .sd-l{display:none}
 }
 @media (min-width:760px){.sd-tabs .sd-s{display:none}}
+a,a:hover,a:focus,a:visited,button,u,summary,abbr{text-decoration:none!important}
+a:not(.btn):not(.logo):hover{opacity:.78}
 @media (max-width:1099px){.top .lang{order:1}.top .open{order:2}.top .bar:has(.lang) .open{margin-left:10px}}
 """
 
