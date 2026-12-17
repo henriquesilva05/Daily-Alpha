@@ -32,6 +32,7 @@ export default async function handler(req, res) {
     await pg.evaluate(() => document.fonts.ready);
     await new Promise(r => setTimeout(r, 300));
     const jpg = await pg.screenshot({ type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: 1080, height: 1350 } });
+    if (req.query.fmt === 'b64') { res.setHeader('Cache-Control', 'no-store'); res.status(200).json({ day, b64: Buffer.from(jpg).toString('base64') }); return; }
     res.setHeader('Content-Type', 'image/jpeg');
     res.setHeader('Cache-Control', 'public, s-maxage=86400, max-age=3600');
     res.status(200).send(Buffer.from(jpg));
