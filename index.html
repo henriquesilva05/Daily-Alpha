@@ -1245,6 +1245,17 @@ body.da-capa #lead .lead-link{display:none}
   body.da-nav .topbar .theme-wrap.da-top{position:static;left:auto}
   body.da-nav .da-fab-up{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
 }
+
+  #ap-glos{display:none!important}
+  .da-explore{display:none}
+@media (min-width:1100px){
+  body.da-nav .topbar .tabs-scroll{flex:none!important;height:auto!important}
+  body.da-nav .topbar .da-explore{order:4;display:flex;flex-direction:column;gap:4px;width:100%}
+  body.da-nav .topbar .da-explore h4{margin:14px 14px 4px;font:700 12px/1 inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  body.da-nav .topbar .da-explore a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15.5px;opacity:.85}
+  body.da-nav .topbar .da-explore a:hover{background:var(--accent-soft);opacity:1}
+  body.da-nav .topbar .da-explore svg{width:20px;height:20px;flex:none}
+}
 </style></head>
 <body class="da-5tabs">
 <header class="topbar">
@@ -1415,11 +1426,11 @@ body.da-capa #lead .lead-link{display:none}
 
 <div class="wrap view" id="view-ap" hidden data-locked>
   <section class="card gate" aria-label="Iniciar sessão"><div class="gate-in"></div></section>
-  <div class="vh"><div><h1>Aprender</h1><p>Começa pelo guia de primeiros passos, aprende um termo novo por dia e consulta o glossário sempre que precisares.</p></div></div>
+  <div class="vh"><div><h1>Aprender</h1><p>Começa pelo guia de primeiros passos, aprende um termo novo por dia e testa o que sabes no questionário.</p></div></div>
   <div class="stack">
     <section class="card lr-term" id="lr-term" hidden></section>
     <section class="card" id="lr-guide"><div class="ch-head"><h3>Guia de primeiros passos</h3></div><p class="note">Oito lições curtas para perceberes o essencial antes de investir. Cada uma lê-se em dois minutos.</p><div class="lr-prog" id="lr-prog"></div><div class="lr-list" id="lr-list"></div></section>
-    <section class="card" id="ap-glos"><div class="ch-head"><h3>Glossário</h3><span class="sub" id="ap-glos-n"></span></div><div class="gl-search"><input class="in" id="ap-glos-q" type="search" placeholder="Procura um termo, por exemplo dividendo ou inflação" aria-label="Procurar no glossário"></div><dl id="ap-glos-list"></dl><button type="button" class="btn gl-more" data-gl-more>Ver todos os termos</button></section>
+    <section class="card" id="ap-glos" hidden><div class="ch-head"><h3>Glossário</h3><span class="sub" id="ap-glos-n"></span></div><div class="gl-search"><input class="in" id="ap-glos-q" type="search" placeholder="Procura um termo, por exemplo dividendo ou inflação" aria-label="Procurar no glossário"></div><dl id="ap-glos-list"></dl><button type="button" class="btn gl-more" data-gl-more>Ver todos os termos</button></section>
     <section class="card" id="ap-quiz"><h3>Questionário de investimento</h3><p class="note">Cinco perguntas sobre ações, fundamental analysis, ETF, cripto, ouro e juros. No fim, carrega em «Novas perguntas» para continuares a treinar.</p><div id="ap-quiz-body" style="margin-top:14px"></div></section>
   </div>
   <p class="note" style="margin-top:28px">Conteúdo educativo. Não é aconselhamento financeiro.</p>
@@ -6915,7 +6926,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    'Calculadora de average price':'Average price calculator','Compraste a mesma ação várias vezes? Junta as compras e vê o teu average price (preço médio).':'Bought the same share several times? Add your purchases and see your average price.',
    '+ Juntar compra':'+ Add purchase','por exemplo 95':'for example 95',
    'Ferramentas educativas. Não são aconselhamento financeiro nem fiscal.':'Educational tools. Not financial or tax advice.',
-   'Aprender':'Learn','Começa pelo guia de primeiros passos, aprende um termo novo por dia e consulta o glossário sempre que precisares.':'Start with the beginner’s guide, learn a new term every day and check the glossary whenever you need to.',
+   'Aprender':'Learn','Começa pelo guia de primeiros passos, aprende um termo novo por dia e testa o que sabes no questionário.':'Start with the beginner’s guide, learn a new term every day and test yourself with the quiz.',
    'Guia de primeiros passos':'Beginner’s guide','Oito lições curtas para perceberes o essencial antes de investir. Cada uma lê-se em dois minutos.':'Eight short lessons covering the essentials before you invest. Each one takes two minutes to read.',
    'Glossário':'Glossary','Procura um termo, por exemplo dividendo ou inflação':'Search for a term, for example dividend or inflation','Procurar no glossário':'Search the glossary','Ver todos os termos':'See all terms',
    'Questionário de investimento':'Investing quiz',
@@ -7480,6 +7491,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.addEventListener('resize',place);
 // o EN volta a escrever o separador Simuladores: repõe o ícone
 new MutationObserver(function(){icons()}).observe(document.querySelector('.topbar .tabs-scroll')||document.body,{childList:true,subtree:true});
+
+// secção "Explorar" (páginas do site) na barra lateral
+(function(){var EN;
+ var I={arq:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',ac:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',gl:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>'};
+ function sv(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[k]+'</svg>'}
+ function build(){EN=window.DA_LANG==='en';var ts=document.querySelector('.topbar .tabs-scroll');if(!ts)return;var old=document.querySelector('.da-explore');if(old)old.remove();
+  var b=(window.DA_PAGES_BASE!=null?window.DA_PAGES_BASE:'/'),L=EN?[['arq','News archive','en/news/'],['ac','Stocks','en/stocks/'],['gl','Glossary','en/glossary/']]:[['arq','Arquivo de notícias','noticias/'],['ac','Ações','acoes/'],['gl','Glossário','glossario/']];
+  var n=document.createElement('nav');n.className='da-explore';n.setAttribute('aria-label',EN?'Explore':'Explorar');
+  n.innerHTML='<h4>'+(EN?'Explore':'Explorar')+'</h4>'+L.map(function(x){return '<a href="'+b+x[2]+(window.DA_PAGES_SUFFIX||'')+'">'+sv(x[0])+'<span>'+x[1]+'</span></a>'}).join('');
+  ts.parentNode.insertBefore(n,ts.nextSibling)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+ document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#langBtn'))setTimeout(build,400)});
+})();
 })();</script><script id="da-mine-js">(function(){
 /* Ponto 5: na página inicial, para quem tem conta e ações no portfólio:
    "O teu portfólio hoje" e "Notícias que mexem contigo". */
