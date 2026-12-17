@@ -464,6 +464,78 @@ IG_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="cu
 IG_BIG = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>'
 
 
+SIDE_IC = {'news': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/>',
+    'pf': '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    'sr': '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    'sim': '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+    'ap': '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+    'arq': '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+    'acoes': '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    'glos': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>'}
+
+
+def side_ic(k):
+    return f'<svg class="sd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{SIDE_IC[k]}</svg>'
+
+
+SIDE_CSS = r"""
+.sd-tabs,.sd-sec,.sd-h{display:none}
+.sd-ic{width:20px;height:20px;flex:none}
+@media (min-width:1100px){
+  body{padding-left:256px}
+  .top{position:fixed;top:0;left:0;bottom:0;width:256px;z-index:30;border-bottom:0;border-right:1px solid var(--line);overflow-y:auto;
+    background:color-mix(in srgb,var(--surface) 94%,transparent)}
+  .top .bar{display:flex;flex-direction:column;align-items:stretch;gap:6px;max-width:none;margin:0;padding:20px 14px 16px;min-height:100%}
+  .top .logo{padding:0 8px 8px}
+  .top .open{margin:0 4px 12px!important;min-height:44px}
+  .top .nav{display:none}
+  .sd-tabs,.sd-sec{display:flex;flex-direction:column;gap:4px}
+  .sd-tabs a,.sd-sec a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15.5px;opacity:.85}
+  .sd-tabs a:hover,.sd-sec a:hover{background:var(--soft);opacity:1}
+  .sd-sec a[aria-current]{background:var(--soft);color:var(--accent);opacity:1}
+  .sd-h{display:block;margin:14px 14px 4px;font:700 12px/1 var(--f-b);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .top .lang{margin:auto 4px 0!important;align-self:flex-start}
+  .top .lang+.open{margin-left:4px}
+}
+@media (max-width:759px){
+  .top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--surface)}
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  .sd-tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px));
+    background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  .sd-tabs a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:4px 0;border-radius:12px;
+    color:var(--ink);text-decoration:none;font-weight:600;font-size:11.5px;letter-spacing:-.01em;opacity:.75}
+  .sd-tabs a .sd-ic{width:22px;height:22px}
+  .sd-tabs a[aria-current]{color:var(--accent);opacity:1}
+  .sd-tabs a[aria-current] .sd-ic{background:var(--soft);border-radius:999px;padding:3px 14px;box-sizing:content-box}
+  .sd-tabs .sd-l{display:none}
+}
+@media (min-width:760px){.sd-tabs .sd-s{display:none}}
+@media (max-width:1099px){.top .lang{order:1}.top .open{order:2}.top .bar:has(.lang) .open{margin-left:10px}}
+"""
+
+
+def side_nav(L, rel, canon):
+    c = canon or ''
+    if '/acoes/' in c or '/stocks/' in c: sec, tab = 'acoes', 'sr'
+    elif '/glossario/' in c or '/glossary/' in c: sec, tab = 'glos', 'ap'
+    else: sec, tab = 'arq', 'news'
+    base_app = L.app
+    def app(h): return base_app + (('#' + h) if h else '')
+    tabs = [('news', L.t('Notícias', 'News'), L.t('Notícias', 'News'), app('')),
+            ('pf', L.t('Portfólio', 'Portfolio'), L.t('Portfólio', 'Portfolio'), app('portfolio')),
+            ('sr', L.t('Pesquisar', 'Search'), L.t('Pesquisar', 'Search'), app('pesquisa')),
+            ('sim', L.t('Simuladores', 'Simulators'), L.t('Simular', 'Tools'), app('simuladores')),
+            ('ap', L.t('Aprender', 'Learn'), L.t('Aprender', 'Learn'), app('aprender'))]
+    cur = lambda k, a: ' aria-current="page"' if k == a else ''
+    t = ''.join(f'<a href="{e(u)}"{cur(k, tab)}>{side_ic(k)}<span class="sd-l">{lo}</span><span class="sd-s">{sh}</span></a>' for k, lo, sh, u in tabs)
+    secs = [('arq', L.t('Arquivo de notícias', 'News archive'), f'{rel}{L.news}/'),
+            ('acoes', L.t('Ações', 'Stocks'), f'{rel}{L.t("acoes", "stocks")}/'),
+            ('glos', L.t('Glossário', 'Glossary'), f'{rel}{L.glos}/')]
+    sc = ''.join(f'<a href="{e(u)}"{cur(k, sec)}>{side_ic(k)}<span>{n}</span></a>' for k, n, u in secs)
+    return (f'<nav class="sd-tabs" aria-label="{L.t("Daily Alpha", "Daily Alpha")}">{t}</nav>'
+            f'<div class="sd-h">{L.t("Explorar", "Explore")}</div><nav class="sd-sec" aria-label="{L.t("Secções", "Sections")}">{sc}</nav>')
+
+
 def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
     ld = ''.join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in jsonld)
     alts = ''
@@ -490,14 +562,15 @@ def base(L, title, desc, canon, body, jsonld, assets, rel, alt=None):
 {assets['icon']}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap"></noscript>
-<style>{CSS.replace('__MARK__', assets['mark'])}.top .lang{{font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin-left:auto}}.top .lang+.open{{margin-left:10px}}</style>
+<style>{CSS.replace('__MARK__', assets['mark'])}.top .lang{{font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 12px;margin-left:auto}}.top .lang+.open{{margin-left:10px}}{SIDE_CSS}</style>
 {ld}
 </head>
 <body>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="{L.app}" aria-label="Daily Alpha, {L.t('início', 'home')}"><span class="mark" aria-hidden="true"></span><span class="name">Daily <span>Alpha</span></span></a>
 <nav class="nav" aria-label="{L.t('Secções', 'Sections')}"><a href="{rel}{L.news}/">{L.t('Notícias', 'News')}</a><a href="{rel}{L.t('acoes', 'stocks')}/">{L.t('Ações', 'Stocks')}</a><a href="{rel}{L.glos}/">{L.t('Glossário', 'Glossary')}</a></nav>
-{other}<a class="btn pri open" href="{L.app}">{L.t('Abrir o Daily Alpha', 'Open Daily Alpha')}</a>
+<a class="btn pri open" href="{L.app}">{L.t('Abrir o Daily Alpha', 'Open Daily Alpha')}</a>
+{side_nav(L, rel, canon)}{other}
 </div></header>
 {body}
 <footer class="foot"><div class="wrap"><p>{L.t('O Daily Alpha resume notícias públicas para fins educativos e não é aconselhamento financeiro.', 'Daily Alpha summarises public news for educational purposes and is not financial advice.')}</p>
