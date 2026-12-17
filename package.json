@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "puppeteer-core": "^26.3.0",
     "web-push": "^3.6.7"
   }
 }
