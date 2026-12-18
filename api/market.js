@@ -1,5 +1,5 @@
 // Intermediário de dados de mercado: esconde as chaves e partilha a cache entre todos os leitores.
-import { hasFinnhub, isUS, fhQuote, fhOverview } from '../lib/finnhub.js';
+import { hasFinnhub, isUS, fhQuote, fhOverview, fhProfile } from '../lib/finnhub.js';
 import { yahooSymbol, yQuote, ySeries, yDividends } from '../lib/yahoo.js';
 const TD = 'https://api.twelvedata.com';
 const AV = 'https://www.alphavantage.co/query';
@@ -9,7 +9,9 @@ const TTL = {
   get_dividends: 86400, get_statistics: 86400, get_company_info: 604800,
   DIVIDENDS: 86400, ETF_PROFILE: 86400,
   // Dados fundamentais para a calculadora de valor intrínseco
-  OVERVIEW: 86400, CASH_FLOW: 86400
+  OVERVIEW: 86400, CASH_FLOW: 86400,
+  // Setor e país (análise da carteira)
+  PROFILE: 604800
 };
 const SAFE = /^[A-Za-z0-9.\/\-: &]{1,40}$/;
 
@@ -114,6 +116,7 @@ async function twelve(tool, i) {
 }
 
 async function alpha(tool, i) {
+  if (tool === 'PROFILE') return (hasFinnhub() && isUS(i.symbol)) ? await fhProfile(i.symbol) : {};
   if (tool === 'OVERVIEW' && hasFinnhub() && isUS(i.symbol)) {
     try { const o = await fhOverview(i.symbol); if (o) return o; } catch {}
   }
