@@ -1344,6 +1344,16 @@ a:not(.btn):not(.tab):not(.logo):hover,.del:hover{opacity:.78}
 .pfov-w{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 @media (max-width:620px){.pfov-r{grid-template-columns:1fr auto;row-gap:8px}.pfov-t{grid-column:1/2}.pfov-w{grid-column:2/3}}
 .pfmove{margin-left:8px;font:500 12.5px var(--f-body);padding:2px 6px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);max-width:130px}
+.imp-dup{margin-top:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,var(--surface))}
+.imp-dup .note{margin:0 0 10px}
+.imp-dup-t{display:flex;align-items:center;gap:12px;cursor:pointer;font-weight:600;font-size:14.5px}
+.imp-dup-t small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px}
+.imp-dup-t input{position:absolute;opacity:0;width:1px;height:1px}
+.imp-sw{position:relative;flex:none;width:44px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--ink) 20%,transparent);transition:background .15s}
+.imp-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.imp-dup-t input:checked+.imp-sw{background:var(--accent)}
+.imp-dup-t input:checked+.imp-sw::after{transform:translateX(18px)}
+.imp-dup-t input:focus-visible+.imp-sw{outline:2px solid var(--accent);outline-offset:2px}
 </style></head>
 <body class="da-5tabs">
 <header class="topbar">
@@ -7665,17 +7675,17 @@ function draw(){var el=$('pf-imp');if(!el)return;var h='<div class="ch-head"><h3
   if(!st){h+='<p class="note">'+L('Carrega o ficheiro que a tua corretora exporta. É lido só no teu navegador: o ficheiro não é enviado para lado nenhum.','Load the file your broker exports. It’s read only in your browser: the file isn’t sent anywhere.')+'</p>'+
     '<div class="imp-how"><details><summary>Degiro</summary><p>'+L('Caixa de entrada → Transações → escolhe as datas → Exportar → CSV.','Inbox → Transactions → pick the dates → Export → CSV.')+'</p></details><details><summary>Trading 212</summary><p>'+L('Menu → Histórico → ícone de exportar → escolhe as datas → Exportar CSV.','Menu → History → export icon → pick the dates → Export CSV.')+'</p></details><details><summary>Trade Republic</summary><p>'+L('Na app: ícone do perfil (canto superior direito) → Extratos → Exportação de transações → escolhe «Desde o início» → Criar. Guarda o ficheiro CSV e escolhe-o aqui.','In the app: profile icon (top right) → Statements → Transaction export → choose «All time» → Create. Save the CSV file and choose it here.')+'</p></details><details><summary>XTB</summary><p>'+L('xStation → Histórico da conta → Posições abertas ou fechadas → Exportar (Excel).','xStation → Account history → Open or closed positions → Export (Excel).')+'</p></details><details><summary>'+L('Outra corretora','Another broker')+'</summary><p>'+L('Faz um CSV com as colunas: data, símbolo (ou ISIN), tipo (compra/venda), quantidade, preço, comissões.','Make a CSV with the columns: date, symbol (or ISIN), type (buy/sell), quantity, price, fees.')+'</p></details></div>'+
     '<label class="btn pri imp-file">'+L('Escolher ficheiro (CSV ou Excel)','Choose file (CSV or Excel)')+'<input type="file" id="imp-f" accept=".csv,.txt,.xlsx,.xls,text/csv" hidden></label><p class="note" id="imp-st" role="status"></p>'}
-  else{var keys=Object.keys(st.assets),txs=pending(),dup=st.rows.length-txs.length-st.rows.filter(function(r){var A=st.assets[r.key];return A.skip||A.pick<0}).length;
+  else{var keys=Object.keys(st.assets),txs=pending(),dup=st.rows.length-(function(){var o=st.dupOk;st.dupOk=false;var r=pending();st.dupOk=o;return r})().length-st.rows.filter(function(r){var A=st.assets[r.key];return A.skip||A.pick<0}).length;
     h+='<p class="note">'+L('Ficheiro da <b>','File from <b>')+esc(st.fmt)+'</b>: '+st.rows.length+L(' transações de ',' transactions in ')+keys.length+L(' ativos. Confirma se cada ativo foi bem identificado.',' assets. Check that each asset was matched correctly.')+'</p><p class="note" id="imp-st" role="status"></p>'+
       '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>'+L('No ficheiro','In the file')+'</th><th>'+L('Ativo no Daily Alpha','Asset on Daily Alpha')+'</th><th>'+L('Transações','Transactions')+'</th><th>'+L('Importar','Import')+'</th></tr></thead><tbody>'+
       keys.map(function(k){var A=st.assets[k],r=A.sample,cnt=st.rows.filter(function(x){return x.key===k}).length;
         var sel=!A.cands?'<span class="sub">'+L('a procurar…','searching…')+'</span>':!A.cands.length?'<span class="sub">'+L('não encontrei','not found')+'</span>':'<select class="in" data-imp-pick="'+esc(k)+'">'+A.cands.map(function(a,j){return '<option value="'+j+'"'+(j===A.pick?' selected':'')+'>'+esc(a.s)+' · '+esc(a.x||a.mic||'')+' · '+esc(a.cur||'')+' — '+esc(String(a.n).slice(0,28))+'</option>'}).join('')+'</select>';
         return '<tr><td><b>'+esc(r.sym||r.isin)+'</b><div class="sub">'+esc(String(r.name).slice(0,34))+(r.isin&&r.sym?' · '+esc(r.isin):'')+'</div></td><td>'+sel+'</td><td>'+cnt+'</td><td><input type="checkbox" data-imp-use="'+esc(k)+'"'+(A.skip?'':' checked')+(A.cands&&!A.cands.length?' disabled':'')+' aria-label="'+L('Importar este ativo','Import this asset')+'"></td></tr>'}).join('')+'</tbody></table></div>'+
-      (dup>0?'<p class="note">'+dup+L(' transações já estão no teu portfólio e não vão ser repetidas.',' transactions are already in your portfolio and won’t be added twice.')+'</p>':'')+
+      (dup>0?'<div class="imp-dup"><p class="note">'+dup+(st.dupOk?L(' transações iguais a outras que já tens vão ser importadas na mesma.',' transactions identical to ones you already have will be imported anyway.'):L(' transações já estão no teu portfólio e não vão ser repetidas.',' transactions are already in your portfolio and won’t be added twice.'))+'</p>'+'<label class="imp-dup-t"><input type="checkbox" data-imp-dup'+(st.dupOk?' checked':'')+'><span class="imp-sw" aria-hidden="true"></span><span>'+L('Importar também as repetidas','Import the duplicates too')+'<small>'+L('Útil se são de outra conta ou de outro portfólio.','Useful if they belong to another account or portfolio.')+'</small></span></label></div>':'')+
       (function(){var P=window.__pf,L2=P&&P.pfs?P.pfs():[];if(L2.length<2)return '';var cur=P.view(),tg=cur&&cur!=='all'?cur:L2[0].id;return '<label class="f" style="margin-top:10px;max-width:320px">'+L('Importar para o portfólio','Import into portfolio')+'<select class="in" id="imp-pf">'+L2.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===tg?' selected':'')+'>'+esc(x.n)+'</option>'}).join('')+'</select></label>'})()+'<div class="row" style="margin-top:10px"><button class="btn pri" type="button" data-imp-go'+(!txs.length||keys.some(function(k){return !st.assets[k].cands})?' disabled':'')+'>'+L('Importar ','Import ')+txs.length+L(' transações',' transactions')+'</button><button class="btn" type="button" data-imp-again>'+L('Escolher outro ficheiro','Choose another file')+'</button></div>'}
   el.innerHTML=h}
 function sig(t){if(t.src)return t.src;return [window.__pf.keyOf(t.a),t.k,t.d,(+t.q).toFixed(6),(+t.p).toFixed(6)].join('|')}
-function pending(){var have={};window.__pf.txs().forEach(function(t){have[sig(t)]=1});var out=[];
+function pending(){var have={};if(!(st&&st.dupOk))window.__pf.txs().forEach(function(t){have[sig(t)]=1});var out=[];
   st.rows.forEach(function(r){var A=st.assets[r.key];if(!A||A.skip||!A.cands||A.pick<0)return;var a=A.cands[A.pick],t={a:{s:a.s,n:a.n,x:a.x,mic:a.mic,cur:a.cur,t:a.t,c:a.c},k:r.k,d:r.d,q:r.q,p:r.p,f:r.f||0};if(r.src)t.src=r.src;if(r.cur)Object.defineProperty(t,'_rc',{value:r.cur,enumerable:false});if(!have[sig(t)]){have[sig(t)]=1;out.push(t)}});return out}
 function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise(function(ok,ko){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=function(){ok(window.XLSX)};s.onerror=ko;document.head.appendChild(s)})}
 function readFile(f){var xl=/\.xlsx?$/i.test(f.name);
@@ -7701,7 +7711,8 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)r
 document.addEventListener('change',function(e){var t=e.target;if(!t)return;
   if(t.id==='imp-f'&&t.files&&t.files[0])onFile(t.files[0]);
   if(t.matches&&t.matches('[data-imp-pick]')&&st){st.assets[t.getAttribute('data-imp-pick')].pick=+t.value;draw()}
-  if(t.matches&&t.matches('[data-imp-use]')&&st){st.assets[t.getAttribute('data-imp-use')].skip=!t.checked;draw()}});
+  if(t.matches&&t.matches('[data-imp-use]')&&st){st.assets[t.getAttribute('data-imp-use')].skip=!t.checked;draw()}
+  if(t.matches&&t.matches('[data-imp-dup]')&&st){st.dupOk=t.checked;draw()}});
 window.__daImport={parse:fromTable,csv:parseCSV};if(EN){var b=document.querySelector('[data-pf-import]');if(b)b.textContent='⇪ Import'}
 })();
 </script><script id="da-side-js">(function(){
