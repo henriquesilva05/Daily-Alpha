@@ -471,6 +471,7 @@ SIDE_IC = {'news': '<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 
     'ap': '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
     'arq': '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
     'acoes': '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    'corr': '<path d="M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-6 10 6z"/>',
     'glos': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>'}
 
 
@@ -519,6 +520,7 @@ a:not(.btn):not(.logo):hover{opacity:.78}
 def side_nav(L, rel, canon):
     c = canon or ''
     if '/acoes/' in c or '/stocks/' in c: sec, tab = 'acoes', 'sr'
+    elif '/corretoras/' in c: sec, tab = 'corr', 'ap'
     elif '/glossario/' in c or '/glossary/' in c: sec, tab = 'glos', 'ap'
     else: sec, tab = 'arq', 'news'
     base_app = L.app
@@ -533,6 +535,7 @@ def side_nav(L, rel, canon):
     secs = [('arq', L.t('Arquivo de notícias', 'News archive'), f'{rel}{L.news}/'),
             ('acoes', L.t('Ações', 'Stocks'), f'{rel}{L.t("acoes", "stocks")}/'),
             ('glos', L.t('Glossário', 'Glossary'), f'{rel}{L.glos}/')]
+    if not L.en: secs.append(('corr', 'Corretoras', f'{rel}corretoras/'))
     sc = ''.join(f'<a href="{e(u)}"{cur(k, sec)}>{side_ic(k)}<span>{n}</span></a>' for k, n, u in secs)
     return (f'<nav class="sd-tabs" aria-label="{L.t("Daily Alpha", "Daily Alpha")}">{t}</nav>'
             f'<div class="sd-h">{L.t("Explorar", "Explore")}</div><nav class="sd-sec" aria-label="{L.t("Secções", "Sections")}">{sc}</nav>')
