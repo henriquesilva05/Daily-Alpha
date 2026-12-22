@@ -2,4 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.dailyalpha.pt/sitemap.xml
+Sitemap: https://www.dailyalpha.pt/sitemap-principal.xml
 Sitemap: https://www.dailyalpha.pt/sitemap-noticias.xml
