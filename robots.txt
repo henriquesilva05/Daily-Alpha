@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /api/explain
+Disallow: /api/market
 
 Sitemap: https://www.dailyalpha.pt/sitemap.xml
 Sitemap: https://www.dailyalpha.pt/sitemap-principal.xml
