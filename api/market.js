@@ -1,11 +1,12 @@
 // Intermediário de dados de mercado: esconde as chaves e partilha a cache entre todos os leitores.
 import { hasFinnhub, isUS, fhQuote, fhOverview, fhProfile } from '../lib/finnhub.js';
-import { yahooSymbol, yQuote, ySeries, yDividends } from '../lib/yahoo.js';
+import { yahooSymbol, yQuote, ySeries, ySeriesSym, yDividends } from '../lib/yahoo.js';
+import { sessionDone, lastCloseMs, completedBars, toClosing } from '../lib/closing.js';
 const TD = 'https://api.twelvedata.com';
 const AV = 'https://www.alphavantage.co/query';
 // Tempo de cache (segundos) por pedido, partilhado na CDN da Vercel
 const TTL = {
-  search_symbol: 86400, get_quote: 120, get_time_series: 21600,
+  search_symbol: 86400, get_quote: 300, get_time_series: 21600,
   get_dividends: 86400, get_statistics: 86400, get_company_info: 604800,
   DIVIDENDS: 86400, ETF_PROFILE: 86400,
   // Dados fundamentais para a calculadora de valor intrínseco
@@ -61,6 +62,33 @@ async function twelve(tool, i) {
     return data;
   }
   if (tool === 'get_quote') {
+    // O site mostra só preços de fecho: se a sessão de hoje ainda não acabou, usa o fecho da última sessão terminada
+    const q = await liveQuote(i, key, base);
+    if (!Array.isArray(q) || !q[0]) return q;
+    if (sessionDone(q[0].datetime, i.symbol || q[0].symbol, i.mic_code || q[0].mic_code)) return [toClosing(q[0], null)];
+    let bars = null;
+    try { const s = await twelve('get_time_series', { ...i, outputsize: 10 }); if (Array.isArray(s)) bars = s; } catch {}
+    // ações dos EUA: se a Twelve Data recusar (limite por minuto), o histórico curto vem da Yahoo
+    if ((!bars || bars.length < 2) && isUS(i.symbol, i.mic_code)) {
+      try { const y = await ySeriesSym(String(i.symbol).toUpperCase().replace('.', '-'), 10); if (y && y.length) bars = completedBars(y, i.symbol, i.mic_code); } catch {}
+    }
+    const c = toClosing(q[0], bars);
+    return c ? [c] : q;
+  }
+  if (tool === 'get_time_series') {
+    const size = Math.min(+i.outputsize || 30, 5000);
+    const ck = `ts|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}|${size}`;
+    const c = await cacheGet(ck);
+    // a cópia guardada serve se for recente e tiver sido feita depois do último fecho
+    if (c && Date.now() - Date.parse(c.updated_at) < SERIES_FRESH_MS && Date.parse(c.updated_at) >= lastCloseMs(i.symbol, i.mic_code)) return completedBars(c.data, i.symbol, i.mic_code);
+    return completedBars(await rawSeries(i, key, base, size, ck, c), i.symbol, i.mic_code);
+  }
+  return twelveRest(tool, i, key, base);
+}
+
+// Cotação tal como vem dos fornecedores (pode ser de uma sessão ainda a decorrer)
+async function liveQuote(i, key, base) {
+  {
     // ações dos EUA: primeiro a Finnhub (60 pedidos/min), para poupar os 800 pedidos diários da Twelve Data
     if (hasFinnhub() && isUS(i.symbol, i.mic_code)) {
       try { const f = await fhQuote(i.symbol); if (f) return [f]; } catch {}
@@ -77,11 +105,11 @@ async function twelve(tool, i) {
     const fw = j.fifty_two_week || {};
     return [{ ...j, fifty_two_week: undefined, fifty_two_week_low: fw.low, fifty_two_week_high: fw.high }];
   }
-  if (tool === 'get_time_series') {
-    const size = Math.min(+i.outputsize || 30, 5000);
-    const ck = `ts|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}|${size}`;
-    const c = await cacheGet(ck);
-    if (c && Date.now() - Date.parse(c.updated_at) < SERIES_FRESH_MS) return c.data;
+}
+
+// Histórico diário dos fornecedores (guardado na cache do Supabase)
+async function rawSeries(i, key, base, size, ck, c) {
+  {
     if (!isUS(i.symbol, i.mic_code) && yahooSymbol(i.symbol, i.mic_code)) {
       try { const y = await ySeries(i.symbol, i.mic_code, size); if (y && y.length) { await cacheSet(ck, y); return y; } } catch {}
       if (c) return c.data;
@@ -95,6 +123,9 @@ async function twelve(tool, i) {
     if (vals.length) await cacheSet(ck, vals);
     return vals;
   }
+}
+
+async function twelveRest(tool, i, key, base) {
   if (tool === 'get_dividends') {
     // histórico de dividendos: Yahoo para todas as bolsas (grátis), guardado 1 dia na cache
     const ck = `div|${String(i.symbol).toUpperCase()}|${i.mic_code || ''}`;

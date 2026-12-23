@@ -14,6 +14,7 @@
 import crypto from 'node:crypto';
 import webpush from 'web-push';
 import { hasFinnhub, isUS, fhQuote } from '../lib/finnhub.js';
+import { sessionDone } from '../lib/closing.js';
 import { yahooSymbol, yDividends } from '../lib/yahoo.js';
 
 const MAX_SYMBOLS = 7;          // o plano gratuito do Twelve Data aceita 8 pedidos por minuto
@@ -44,7 +45,8 @@ async function db(path, opts = {}) {
 
 async function quote(symbol, exchange) {
   if (hasFinnhub() && isUS(symbol, null, exchange)) {
-    try { const f = await fhQuote(symbol); if (f) return { price: +f.close, pct: +f.percent_change, currency: f.currency || 'USD' }; } catch {}
+    // os alertas usam o preço de fecho: durante a sessão não se verifica nada
+    try { const f = await fhQuote(symbol); if (f) return sessionDone(f.datetime, symbol, f.mic_code) ? { price: +f.close, pct: +f.percent_change, currency: f.currency || 'USD' } : null; } catch {}
   }
   const key = process.env.TWELVE_DATA_API_KEY;
   const p = new URLSearchParams({ symbol, apikey: key });
@@ -52,6 +54,7 @@ async function quote(symbol, exchange) {
   const r = await fetch(`https://api.twelvedata.com/quote?${p}`);
   const j = await r.json().catch(() => null);
   if (!j || j.status === 'error' || j.code || !j.close) return null;
+  if (!sessionDone(j.datetime, symbol, j.mic_code)) return null;
   return { price: +j.close, pct: +j.percent_change, currency: j.currency || '' };
 }
 

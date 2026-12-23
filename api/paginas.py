@@ -914,7 +914,7 @@ def pagina_empresa(L, emp, inf, existe_dia, en_days, alt):
         v = ult[1]
         fecho = (f'<div class="emp-k"><span>{L.t("Último fecho", "Latest close")}</span><b class="chg {cls(v)}">{"▲" if v > 0 else "▼" if v < 0 else "•"} {L.pct(v)}</b>'
                  f'<small>{L.dia_semana(ult[0]).capitalize()}, {L.dia_mes(ult[0])}</small></div>')
-    live = f'<div class="emp-k emp-live" id="live" hidden data-s="{e(sym)}" data-mic="{mic}" data-lab="{L.t("Preço mais recente", "Latest price")}"></div>'
+    live = f'<div class="emp-k emp-live" id="live" hidden data-s="{e(sym)}" data-mic="{mic}" data-lab="{L.t("Último fecho", "Last close")}"></div>'
     hero = (f'<section class="hero"><div class="wrap"><nav class="crumbs" aria-label="{L.t("Caminho", "Breadcrumb")}"><a href="{L.app}">{L.t("Início", "Home")}</a>›<a href="../">{L.t("Ações", "Stocks")}</a>›<span>{e(nome)}</span></nav>'
             f'<span class="kicker">{e(sym)} · {e(bolsa)} · {e(setor)}</span><h1>{L.t("Ações", "")} {e(nome)}{L.t("", " stock")}</h1><p class="lead">{e(desc)}</p>'
             f'<div class="emp-ks">{fecho}{live}</div><div style="height:30px"></div></div></section>')
