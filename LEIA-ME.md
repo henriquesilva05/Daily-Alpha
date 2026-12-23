@@ -52,6 +52,8 @@ Site: https://www.dailyalpha.pt · Instagram: @dailyalpha.app
 - **Yahoo Finance:** cotações de Lisboa e da Europa e histórico de dividendos. É um endereço não oficial, sem acordo: pode deixar de funcionar sem aviso.
 - **Alpha Vantage:** dados fundamentais de reserva.
 
+**Só preços de fecho:** `lib/closing.js` faz com que o site mostre sempre o fecho da última sessão terminada (nunca o preço ao minuto), nas cotações, nos gráficos e nos alertas. As horas de fecho de cada bolsa estão nesse ficheiro.
+
 Atenção: os planos gratuitos destes fornecedores são para uso pessoal. Antes de pôr publicidade, afiliados ou planos pagos no site, é preciso um plano com licença para mostrar dados ao público.
 
 ## 3. Base de dados (Supabase)
