@@ -68,7 +68,10 @@ async function twelve(tool, i) {
     if (sessionDone(q[0].datetime, i.symbol || q[0].symbol, i.mic_code || q[0].mic_code)) return [toClosing(q[0], null)];
     let bars = null;
     try { const s = await twelve('get_time_series', { ...i, outputsize: 10 }); if (Array.isArray(s)) bars = s; } catch {}
-    // ações dos EUA: se a Twelve Data recusar (limite por minuto), o histórico curto vem da Yahoo
+    // ações dos EUA: se a Twelve Data recusar (limite por minuto, ou a bolsa indicada), tenta sem bolsa e depois a Yahoo
+    if ((!bars || bars.length < 2) && isUS(i.symbol, i.mic_code) && i.mic_code) {
+      try { const s = await twelve('get_time_series', { symbol: i.symbol, outputsize: 10 }); if (Array.isArray(s)) bars = s; } catch {}
+    }
     if ((!bars || bars.length < 2) && isUS(i.symbol, i.mic_code)) {
       try { const y = await ySeriesSym(String(i.symbol).toUpperCase().replace('.', '-'), 10); if (y && y.length) bars = completedBars(y, i.symbol, i.mic_code); } catch {}
     }
