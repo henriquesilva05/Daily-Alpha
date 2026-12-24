@@ -122,6 +122,39 @@ async function run() {
   return { ok: true, row: { day: row.day, containers: Object.keys(row.containers), published: row.published, errors: row.errors, done: !!row.done } };
 }
 
+// Publicações especiais (fora do post diário): cada uma só é publicada uma vez e só até à data "ate".
+// Imagem em /especial/ (JPEG). Estado guardado em market_cache (só o servidor lhe acede).
+const ESPECIAL = {
+  'natal-2026': { img: '/especial/natal-2026.jpg', ate: '2026-12-26', caption: "Feliz Natal! 🎄✨\n\n2026 foi um ano a aprender, uma notícia de cada vez. Obrigado por estares desse lado e por acompanhares o Daily Alpha.\n\nQue as tuas festas sejam como um bom investimento: com tempo, paciência e as pessoas certas. 📈\n\nBoas festas, e até 2027! 🥂\n\n👉 Notícias da bolsa explicadas todos os dias em dailyalpha.pt\n\n#FelizNatal #BoasFestas #Bolsa #Investir #InvestirEmPortugal #LiteraciaFinanceira #DailyAlpha" }
+};
+async function especial(id) {
+  const e = ESPECIAL[id];
+  if (!e) return { ok: false, reason: 'não existe' };
+  const now = lisbon();
+  if (now.day > e.ate) return { ok: false, reason: 'fora de prazo' };
+  const A = api();
+  if (!A.tok) return { ok: false, reason: 'Falta a variável IG_TOKEN na Vercel.' };
+  const key = 'ig-especial|' + id;
+  const g = await db(`market_cache?key=eq.${encodeURIComponent(key)}&select=data`);
+  const st = (g && g[0] && g[0].data) || {};
+  if (st.published) return { ok: true, reason: 'já publicado', st };
+  const save = async () => db('market_cache?on_conflict=key', { method: 'POST', body: JSON.stringify({ key, data: st, updated_at: new Date().toISOString() }) });
+  const ig = await A.userId();
+  if (!st.container) {
+    const c = await A.call(`${ig}/media`, { image_url: SITE + e.img, caption: e.caption }, 'POST');
+    st.container = c.id; await save();
+  }
+  for (let t = 0; t < 10; t++) {
+    const s = await A.call(st.container, { fields: 'status_code' });
+    if (s.status_code === 'FINISHED') break;
+    if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') { st.container = null; st.error = s.status_code; await save(); return { ok: false, reason: 'O Instagram recusou a imagem (' + s.status_code + ').' }; }
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  const p = await A.call(`${ig}/media_publish`, { creation_id: st.container }, 'POST');
+  st.published = p.id; st.at = new Date().toISOString(); await save();
+  return { ok: true, published: p.id };
+}
+
 export const config = { maxDuration: 60 };
 export default async function handler(req, res) {
   const action = String(req.query.action || '');
@@ -140,6 +173,7 @@ export default async function handler(req, res) {
     }
     res.setHeader('Cache-Control', 'no-store');
     if (action === 'run') { res.status(200).json(await run()); return; }
+    if (action === 'especial') { res.status(200).json(await especial(String(req.query.id || ''))); return; }
     if (action === 'status') {
       const now = lisbon(), m = await meta(), row = await getRow(now.day).catch(() => null);
       let conta = null; if (process.env.IG_TOKEN) { try { const A = api(), id = await A.userId(); const u = await A.call(id, { fields: 'username' }); conta = '@' + u.username; } catch (e) { conta = 'erro: ' + String(e.message || e).slice(0, 160); } }
