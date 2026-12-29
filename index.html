@@ -7210,4 +7210,11 @@ html[lang="en"] .lr-broker{display:none}
 </style>
 <script id="da-broker-js">(function(){function f(){var a=document.getElementById('lr-broker');if(!a)return;a.href=(window.DA_PAGES_BASE!=null?window.DA_PAGES_BASE:'/')+'corretoras/'+(window.DA_PAGES_SUFFIX||'');a.hidden=window.DA_LANG==='en'}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f();document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#langBtn'))setTimeout(f,400)})})();</script>
+<script id="da-refresh-js">/* Quem deixa o site aberto (ou instalado como app) e volta no dia seguinte: recarrega para mostrar as notícias novas */
+(function(){var t0=Date.now();function dia(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Lisbon'}).format(new Date())}catch(e){return new Date().toDateString()}}var d0=dia(),hid=0;
+function ocupado(){var a=document.activeElement;return !!(document.querySelector('dialog[open]')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.value))}
+function check(){if(document.visibilityState!=='visible')return;var mudou=dia()!==d0,longo=hid&&Date.now()-hid>3*3600e3;hid=0;if((mudou||longo||Date.now()-t0>12*3600e3)&&!ocupado())location.reload()}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')hid=Date.now();else check()});
+window.addEventListener('pageshow',function(e){if(e.persisted)check()});window.addEventListener('focus',check);
+setInterval(function(){if(dia()!==d0&&document.visibilityState==='visible'&&!ocupado())location.reload()},10*60e3)})();</script>
 </body></html>
