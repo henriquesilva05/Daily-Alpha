@@ -39,6 +39,7 @@ Site: https://www.dailyalpha.pt · Instagram: @dailyalpha.app
 | `market.js` | `/api/market` | Intermediário dos dados de mercado: esconde as chaves e partilha a cache |
 | `explain.js` | `/api/explain` | "Explica-me este ativo" com IA, só com sessão iniciada e com limite diário |
 | `alerts.js` | `/api/alerts` | Alertas de preço, alertas de dividendos e notificação diária das notícias |
+| `media.js` | `/api/media` | Fotos das notícias (Pixabay, guardadas no Supabase Storage, bucket `news-img`) e logótipos. `?action=news` escolhe as fotos do dia |
 | `ig.js` | `/api/ig` | Publica o post do dia no Instagram às 9:45 de Lisboa |
 | `igpost.js` | `/api/igpost` | Desenha a imagem do post do Instagram |
 | `delete-account.js` | `/api/delete-account` | Apaga a conta da própria pessoa |
@@ -65,6 +66,7 @@ Atenção: os planos gratuitos destes fornecedores são para uso pessoal. Antes 
 | `push_subs` | Telemóveis/navegadores com notificações ligadas | Só o próprio utilizador |
 | `news_subs` | Notificação diária das notícias (sem conta) | Só o servidor |
 | `site_content` | Notícias do site (chave `news`) | Leitura pública |
+| `news_images` | Fotos já escolhidas (para não repetir) | Só o servidor |
 | `market_cache`, `alert_runs`, `div_alerts_sent`, `ig_posts`, `ai_usage` | Uso interno | Só o servidor |
 | `backup.snapshots` | Cópias de segurança | Só o servidor (schema `backup` fechado à API) |
 
@@ -78,6 +80,7 @@ Fotos de perfil: bucket `avatars` (cada pessoa só mexe na sua pasta, até 1 MB)
 | `daily-alpha-noticias-push` | de 10 em 10 min, 8h–11h | Envia a notificação das notícias (uma vez por dia) |
 | `daily-alpha-instagram` | de 5 em 5 min, 8h–11h | Publica no Instagram (uma vez por dia) |
 | `daily-alpha-dividendos` | 16:05 e 17:05 | Avisa de dividendos das ações em carteira |
+| `daily-alpha-fotos` | de 15 em 15 min, 8h–12h | Põe uma foto em cada notícia nova |
 | `daily-alpha-backup-diario` | 3:30, segunda a sábado | Cópia de segurança diária |
 | `daily-alpha-backup-semanal` | 3:30, domingo | Cópia de segurança semanal |
 
@@ -95,6 +98,7 @@ Só os nomes. Os valores ficam na Vercel → projeto → Settings → Environmen
 | `FINNHUB_API_KEY` | não | Cotações dos EUA e setor/país |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | não | "Explica-me este ativo" |
 | `AI_DAILY_LIMIT` | não | Explicações por pessoa por dia (por defeito 10) |
+| `PIXABAY_API_KEY` | não | Fotos das notícias |
 | `IG_TOKEN`, `IG_USER_ID` | não | Publicação no Instagram |
 | `IG_PUBLISH` | não | O que publicar no Instagram (por defeito só o post do feed) |
 
