@@ -40,7 +40,8 @@ Site: https://www.dailyalpha.pt · Instagram: @dailyalpha.app
 | `explain.js` | `/api/explain` | "Explica-me este ativo" com IA, só com sessão iniciada e com limite diário |
 | `alerts.js` | `/api/alerts` | Alertas de preço, alertas de dividendos e notificação diária das notícias |
 | `media.js` | `/api/media` | Fotos das notícias (Pixabay, guardadas no Supabase Storage, bucket `news-img`) e logótipos. `?action=news` escolhe as fotos do dia |
-| `ig.js` | `/api/ig` | Publica o post do dia no Instagram às 9:45 de Lisboa |
+| `ig.js` | `/api/ig` | Publica no Instagram às 9:45 de Lisboa. A partir de 1/1/2027 o post do feed é um carrossel (`IG_CAROUSEL_FROM`). `?action=carousel_test` cria o carrossel sem publicar |
+| `igcarousel.js` | `/api/igcarousel` | Desenha os slides do carrossel (`?d=AAAA-MM-DD&s=0..5`, `&info=1` mostra as notícias escolhidas) |
 | `igpost.js` | `/api/igpost` | Desenha a imagem do post do Instagram |
 | `delete-account.js` | `/api/delete-account` | Apaga a conta da própria pessoa |
 
