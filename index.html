@@ -4706,6 +4706,9 @@ window.__daNews=function(){
     for(var i=0;i<20;i++){var open=prev,close=open+trend*3.2+(R()-.5)*14;close=Math.max(160,Math.min(214,close));var hi=Math.min(open,close)-3-R()*6,lo=Math.max(open,close)+3+R()*6,up=close<open,col=up?'#4ade80':'#f87171',x=10+i*19.5;
       s+='<line x1="'+(x+4)+'" y1="'+hi.toFixed(1)+'" x2="'+(x+4)+'" y2="'+lo.toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect x="'+x+'" y="'+Math.min(open,close).toFixed(1)+'" width="8" height="'+Math.max(2,Math.abs(close-open)).toFixed(1)+'" fill="'+col+'" rx="1"/>';prev=close}
     s+='</g>'+motif(t,R,t.fg,t.bg[0])+'</svg>';
+    // foto da notícia (Pixabay, guardada no nosso Supabase): fica por cima da ilustração; se não carregar, vê-se a ilustração
+    if(p.foto&&p.foto.url&&/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/news-img\//.test(p.foto.url))
+      s+='<img class="cv-photo" src="'+esc(p.foto.url)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">'+(crop?'':'<span class="cv-cred">'+(__EN?'Photo':'Foto')+': Pixabay</span>');
     return s;
   }
   window.daCover=cover;
@@ -7220,4 +7223,11 @@ function check(){if(document.visibilityState!=='visible')return;var mudou=dia()!
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')hid=Date.now();else check()});
 window.addEventListener('pageshow',function(e){if(e.persisted)check()});window.addEventListener('focus',check);
 setInterval(function(){if(dia()!==d0&&document.visibilityState==='visible'&&!ocupado())location.reload()},10*60e3)})();</script>
+<style id="da-photo-css">
+.cover,.capa-thumb{position:relative}.featured .cover,.sheet .cover{position:absolute}
+.cover .cv-photo,.capa-thumb .cv-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.92) brightness(.9)}
+.cv-cred{position:absolute;right:8px;bottom:6px;z-index:1;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.78);text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none;letter-spacing:.2px}
+.featured .cv-cred,.sheet .cv-cred{top:14px;right:16px;bottom:auto}.sheet .cv-cred{top:58px}
+.post .cover .mood{z-index:1}
+</style>
 </body></html>

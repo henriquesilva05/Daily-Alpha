@@ -2,12 +2,109 @@
 // GET /api/media?q=oil+rig            → até 8 fotos (sem pessoas reconhecíveis: o servidor de posts escolhe)
 // GET /api/media?logo=AAPL            → endereço do logótipo da empresa
 // GET /api/media?img=<url>&b64=1      → a própria imagem em base64 (só da Pixabay ou da Finnhub)
+// GET /api/media?action=news          → escolhe uma foto para cada notícia dos 2 dias mais recentes que ainda não tenha
+//                                       (guarda a cópia no Supabase Storage, como a Pixabay pede, e põe-na no post)
 import { fhProfile, hasFinnhub } from '../lib/finnhub.js';
+import { createHash } from 'crypto';
+
+export const config = { maxDuration: 60 };
+
+const SBU = () => process.env.SUPABASE_URL, SBK = () => process.env.SUPABASE_SERVICE_ROLE_KEY;
+async function sb(path, opt = {}) {
+  const r = await fetch(`${SBU()}${path}`, { ...opt, headers: { apikey: SBK(), Authorization: `Bearer ${SBK()}`, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch {}
+  if (!r.ok) throw new Error(`supabase ${r.status}: ${t.slice(0, 200)}`);
+  return j;
+}
+
+// Tema da foto a partir do texto da notícia (palavras em inglês para a pesquisa na Pixabay)
+const TEMAS = [
+  [/ciber|hacker|ataque inform|roub\w* (de )?(c[oó]digo|dados)/i, 'cyber security'],
+  [/\bchips?\b|semicondutor|nvidia|micron|tsmc|\basml\b|\bamd\b|intel\b/i, 'microchip circuit'],
+  [/intelig[eê]ncia artificial|\bIA\b|gemini|openai|chatgpt/, 'artificial intelligence technology'],
+  [/petr[oó]leo|brent|opep|crude|\bwti\b/i, 'oil refinery'],
+  [/\bg[aá]s natural|\bgnl\b/i, 'gas pipeline'],
+  [/\bouro\b|\bprata\b/i, 'gold bars'],
+  [/bitcoin|cripto|ethereum/i, 'bitcoin'],
+  [/euro.{0,20}d[oó]lar|eur\/usd|c[aâ]mbio|\bmoeda/i, 'euro banknotes'],
+  [/\bfed\b|reserva federal|\bbce\b|banco central|juros|infla[cç][aã]o|atas da/i, 'federal reserve building'],
+  [/habita[cç][aã]o|\bcasas?\b|imobili|cr[eé]dito [àa] habita/i, 'houses street portugal'],
+  [/farmac|sa[uú]de|vacina|medicamento|moderna|pfizer|novo nordisk/i, 'pharmacy laboratory'],
+  [/autom[oó]ve|tesla|carros? el[eé]tric|volkswagen|stellantis/i, 'electric car charging'],
+  [/avia[cç][aã]o|companhia a[eé]rea|\btap\b|ryanair|boeing|airbus/i, 'airplane sky'],
+  [/e[oó]lica|solar|renov[aá]ve|\bedp\b/i, 'wind turbines'],
+  [/supermercado|retalho|jer[oó]nimo|sonae|consumo/i, 'supermarket shelves'],
+  [/\bbanco|\bbcp\b|banca|santander/i, 'bank building'],
+  [/china|hong kong|pequim|xangai|[aá]sia|jap[aã]o|nikkei/i, 'hong kong skyline'],
+  [/lisboa|\bpsi\b|portugal|portugues/i, 'lisbon'],
+  [/europa|stoxx|\bdax\b|\bcac\b|frankfurt|alemanha|fran[cç]a/i, 'frankfurt skyline'],
+  [/wall street|s&p|nasdaq|\bdow\b|nova iorque/i, 'new york skyline'],
+  [/emprego|desemprego|sal[aá]rio/i, 'office building'],
+  [/tarifa|com[eé]rcio|exporta|importa/i, 'cargo containers port'],
+];
+const CAT = { Tecnologia: 'technology', Energia: 'oil refinery', Cripto: 'bitcoin', Juros: 'bank building', Moeda: 'euro banknotes', Portugal: 'lisbon', Europa: 'european city', Economia: 'stock market', 'Matérias-primas': 'gold bars' };
+const GENTE = /\b(people|person|man|men|woman|women|girl|boy|child|children|kid|face|portrait|model|crowd|businessman|businesswoman|couple|family|selfie|human|lady|guy)\b/i;
+function queryFor(p) {
+  const txt = `${p.titulo || ''} ${p.texto || ''}`;
+  for (const [re, q] of TEMAS) if (re.test(`${p.titulo || ''}`)) return q;
+  for (const [re, q] of TEMAS) if (re.test(txt)) return q;
+  return CAT[p.cat] || 'stock market chart';
+}
+const hash = s => createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
+
+async function pixabay(q) {
+  const u = new URL('https://pixabay.com/api/');
+  u.search = new URLSearchParams({ key: process.env.PIXABAY_API_KEY, q, image_type: 'photo', safesearch: 'true', per_page: '40', min_width: '1200', orientation: 'horizontal', order: 'popular', lang: 'en' });
+  const j = await (await fetch(u)).json();
+  return (j.hits || []).filter(h => !GENTE.test(h.tags || ''));
+}
+
+async function fotosNoticias(diasN) {
+  if (!process.env.PIXABAY_API_KEY) return { ok: false, reason: 'Falta a variável PIXABAY_API_KEY na Vercel.' };
+  const rows = await sb('/rest/v1/site_content?key=eq.news&select=data');
+  const dias = (rows && rows[0] && rows[0].data && rows[0].data.dias || []).slice(0, Math.max(1, Math.min(+diasN || 2, 30)));
+  const desde = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+  const usadas = new Set(((await sb(`/rest/v1/news_images?day=gte.${desde}&select=pix_id`)) || []).map(r => r.pix_id));
+  const feitos = [], erros = [], t0 = Date.now();
+  for (const dia of dias) {
+    const posts = dia.posts || [];
+    const ja = new Map(((await sb(`/rest/v1/news_images?day=eq.${dia.data}&select=title_hash,url,page,author,pix_id,query`)) || []).map(r => [r.title_hash, r]));
+    const cache = {};
+    for (let i = 0; i < posts.length; i++) {
+      if (Date.now() - t0 > 45e3) break; // fica para a próxima volta
+      const p = posts[i], th = hash(p.titulo);
+      if (p.foto && p.foto.url) continue;
+      try {
+        let row = ja.get(th);
+        if (!row) {
+          const q = queryFor(p);
+          const hits = cache[q] || (cache[q] = await pixabay(q));
+          const h = hits.find(x => !usadas.has(x.id));
+          if (!h) { erros.push({ i, q, e: 'sem fotos' }); continue; }
+          usadas.add(h.id);
+          const src = String(h.webformatURL || h.largeImageURL).replace('_640.', '_960.');
+          const img = await fetch(src); if (!img.ok) throw new Error('download ' + img.status);
+          const buf = Buffer.from(await img.arrayBuffer());
+          const path = `${dia.data}/${h.id}.jpg`;
+          const up = await fetch(`${SBU()}/storage/v1/object/news-img/${path}`, { method: 'POST', headers: { apikey: SBK(), Authorization: `Bearer ${SBK()}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000' }, body: buf });
+          if (!up.ok) throw new Error('upload ' + up.status + ' ' + (await up.text()).slice(0, 120));
+          row = { day: dia.data, title_hash: th, pix_id: h.id, url: `${SBU()}/storage/v1/object/public/news-img/${path}`, page: h.pageURL, author: h.user, query: q };
+          await sb('/rest/v1/news_images', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(row) });
+        }
+        await sb('/rest/v1/rpc/set_news_photo', { method: 'POST', body: JSON.stringify({ d: dia.data, idx: i, foto: { url: row.url, page: row.page, autor: row.author } }) });
+        feitos.push({ dia: dia.data, i, q: row.query });
+      } catch (e) { erros.push({ i, e: String(e.message || e).slice(0, 160) }); }
+    }
+  }
+  return { ok: true, feitos, erros };
+}
+
 
 const ALLOWED = /^https:\/\/(cdn\.pixabay\.com|pixabay\.com|static2\.finnhub\.io|static\.finnhub\.io)\//;
 
 export default async function handler(req, res) {
   try {
+    if (req.query.action === 'news') { res.setHeader('Cache-Control', 'no-store'); res.status(200).json(await fotosNoticias(req.query.dias)); return; }
     const q = String(req.query.q || '').slice(0, 100);
     if (q) {
       const key = process.env.PIXABAY_API_KEY;
