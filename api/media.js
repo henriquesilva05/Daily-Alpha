@@ -100,7 +100,7 @@ async function fotosNoticias(diasN) {
 }
 
 
-const ALLOWED = /^https:\/\/(cdn\.pixabay\.com|pixabay\.com|static2\.finnhub\.io|static\.finnhub\.io)\//;
+const ALLOWED = /^https:\/\/(cdn\.pixabay\.com\/|pixabay\.com\/|static2\.finnhub\.io\/|static\.finnhub\.io\/|mdxcvflzskqetvtprhew\.supabase\.co\/storage\/v1\/object\/public\/news-img\/)/;
 
 export default async function handler(req, res) {
   try {
