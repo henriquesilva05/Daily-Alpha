@@ -6,6 +6,9 @@
 // A tarefa diária põe os ficheiros no ramo "media" do GitHub (só os do dia: o ramo é substituído).
 // Precisa da variável IG_TOKEN na Vercel (token da Meta com instagram_content_publish).
 import { caption as igCaption, newsDay } from '../lib/igpost.js';
+import { carouselData, carouselCaption } from '../lib/carousel.js';
+// a partir deste dia o post do feed passa a ser um carrossel (capa + notícias + convite)
+const CAROUSEL_FROM = process.env.IG_CAROUSEL_FROM || '2027-01-01';
 const RAW = 'https://raw.githubusercontent.com/henriquesilva05/Daily-Alpha/media/';
 const FILES = { 'post.jpg': 'image/jpeg', 'historia.jpg': 'image/jpeg', 'reel.mp4': 'video/mp4', 'meta.json': 'application/json' };
 const SITE = 'https://www.dailyalpha.pt';
@@ -90,7 +93,23 @@ async function run() {
     if (!want[k] || row.containers[k] || row.published[k]) continue;
     try {
       let p;
-      if (k === 'post') {
+      if (k === 'post' && now.day >= CAROUSEL_FROM) {
+        // fotos das notícias primeiro (normalmente já estão), depois os slides
+        try { await fetch(`${SITE}/api/media?action=news&dias=1`); } catch {}
+        const C = await carouselData(now.day);
+        if (!C) throw new Error('sem notícias para o carrossel');
+        const v = encodeURIComponent(String(post0.titulo || '').slice(0, 30));
+        const urls = Array.from({ length: C.n }, (_, i) => `${SITE}/api/igcarousel?d=${now.day}&s=${i}&v=${v}`);
+        const chk = await Promise.all(urls.map(u => fetch(u).then(r => r.ok && String(r.headers.get('content-type') || '').startsWith('image/')).catch(() => false)));
+        if (!chk.every(Boolean)) throw new Error('não consegui gerar todos os slides do carrossel');
+        row.containers.items = row.containers.items || [];
+        for (let i = row.containers.items.length; i < urls.length; i++) {
+          const c = await A.call(`${ig}/media`, { image_url: urls[i], is_carousel_item: 'true' }, 'POST');
+          row.containers.items.push(c.id); await putRow(row);
+        }
+        const dia = await newsDay(now.day);
+        p = { media_type: 'CAROUSEL', children: row.containers.items.join(','), caption: carouselCaption(C, dia) };
+      } else if (k === 'post') {
         const img = `${SITE}/api/igpost?d=${now.day}&v=${encodeURIComponent(String(post0.titulo || '').slice(0, 40))}`;
         const chk = await fetch(img); // gera a imagem (e fica em cache) antes de a pedir ao Instagram
         if (!chk.ok || !String(chk.headers.get('content-type') || '').startsWith('image/')) throw new Error('não consegui gerar a imagem do post (' + chk.status + ')');
@@ -120,6 +139,17 @@ async function run() {
     await putRow(row);
   }
   return { ok: true, row: { day: row.day, containers: Object.keys(row.containers), published: row.published, errors: row.errors, done: !!row.done } };
+}
+
+// Teste do carrossel: cria os contentores no Instagram mas NÃO publica (expiram sozinhos em 24 h)
+async function carouselTest(day) {
+  const A = api(); if (!A.tok) return { ok: false, reason: 'Falta IG_TOKEN' };
+  const C = await carouselData(day); if (!C) return { ok: false, reason: 'sem notícias' };
+  const ig = await A.userId(), items = [];
+  for (let i = 0; i < C.n; i++) { const c = await A.call(`${ig}/media`, { image_url: `${SITE}/api/igcarousel?d=${day}&s=${i}&v=t`, is_carousel_item: 'true' }, 'POST'); items.push(c.id); }
+  const car = await A.call(`${ig}/media`, { media_type: 'CAROUSEL', children: items.join(','), caption: carouselCaption(C, await newsDay(day)) }, 'POST');
+  let st = null; for (let t = 0; t < 8; t++) { st = await A.call(car.id, { fields: 'status_code' }); if (st.status_code === 'FINISHED' || st.status_code === 'ERROR') break; await new Promise(r => setTimeout(r, 2500)); }
+  return { ok: true, items: items.length, carousel: car.id, status: st && st.status_code, publicado: false };
 }
 
 // Publicações especiais (fora do post diário): cada uma só é publicada uma vez e só até à data "ate".
@@ -173,6 +203,7 @@ export default async function handler(req, res) {
     }
     res.setHeader('Cache-Control', 'no-store');
     if (action === 'run') { res.status(200).json(await run()); return; }
+    if (action === 'carousel_test') { res.status(200).json(await carouselTest(String(req.query.d || lisbon().day))); return; }
     if (action === 'especial') { res.status(200).json(await especial(String(req.query.id || ''))); return; }
     if (action === 'status') {
       const now = lisbon(), m = await meta(), row = await getRow(now.day).catch(() => null);
