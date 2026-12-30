@@ -82,7 +82,7 @@ async function fotosNoticias(diasN) {
           const h = hits.find(x => !usadas.has(x.id));
           if (!h) { erros.push({ i, q, e: 'sem fotos' }); continue; }
           usadas.add(h.id);
-          const src = String(h.webformatURL || h.largeImageURL).replace('_640.', '_960.');
+          const src = h.largeImageURL || h.webformatURL;
           const img = await fetch(src); if (!img.ok) throw new Error('download ' + img.status);
           const buf = Buffer.from(await img.arrayBuffer());
           const path = `${dia.data}/${h.id}.jpg`;
