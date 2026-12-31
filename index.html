@@ -4701,14 +4701,16 @@ window.__daNews=function(){
       '<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+t.bg[0]+'"/><stop offset="1" stop-color="'+t.bg[1]+'"/></linearGradient>'+
       '<radialGradient id="'+id+'r" cx=".7" cy=".3" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'+
       '<rect width="400" height="225" fill="url(#'+id+')"/><rect width="400" height="225" fill="url(#'+id+'r)"/>';
+    s+='<g class="cv-art">';
     s+='<g stroke="#fff" stroke-opacity=".07" stroke-width="1">';for(var gx=25;gx<400;gx+=25)s+='<line x1="'+gx+'" y1="0" x2="'+gx+'" y2="225"/>';for(var gy=25;gy<225;gy+=25)s+='<line x1="0" y1="'+gy+'" x2="400" y2="'+gy+'"/>';s+='</g>';
     var base=196,prev=base;s+='<g opacity=".42">';
     for(var i=0;i<20;i++){var open=prev,close=open+trend*3.2+(R()-.5)*14;close=Math.max(160,Math.min(214,close));var hi=Math.min(open,close)-3-R()*6,lo=Math.max(open,close)+3+R()*6,up=close<open,col=up?'#4ade80':'#f87171',x=10+i*19.5;
       s+='<line x1="'+(x+4)+'" y1="'+hi.toFixed(1)+'" x2="'+(x+4)+'" y2="'+lo.toFixed(1)+'" stroke="'+col+'" stroke-width="1.5"/><rect x="'+x+'" y="'+Math.min(open,close).toFixed(1)+'" width="8" height="'+Math.max(2,Math.abs(close-open)).toFixed(1)+'" fill="'+col+'" rx="1"/>';prev=close}
-    s+='</g>'+motif(t,R,t.fg,t.bg[0])+'</svg>';
-    // foto da notícia (Pixabay, guardada no nosso Supabase): fica por cima da ilustração; se não carregar, vê-se a ilustração
-    if(p.foto&&p.foto.url&&/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/news-img\//.test(p.foto.url))
-      s+='<img class="cv-photo" src="'+esc(p.foto.url)+'" alt="" loading="lazy" decoding="async" onerror="this.remove()">'+(crop?'':'<span class="cv-cred">'+(__EN?'Photo':'Foto')+': Pixabay</span>');
+    s+='</g>'+motif(t,R,t.fg,t.bg[0])+'</g></svg>';
+    // foto da notícia (Pixabay, no nosso Supabase): enquanto carrega vê-se só o fundo de cor; se falhar, volta a ilustração
+    var okF=p.foto&&p.foto.url&&/^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/news-img\//.test(p.foto.url);
+    if(okF){var fsrc=crop&&p.foto.thumb?p.foto.thumb:p.foto.url,eag=/^(feat|s)/.test(uid);
+      s+='<img class="cv-photo" src="'+esc(fsrc)+'" alt="" '+(eag?'fetchpriority="high"':'loading="lazy"')+' decoding="async" onload="this.classList.add(\'on\')" onerror="this.remove()">'+(crop?'':'<span class="cv-cred">'+(__EN?'Photo':'Foto')+': Pixabay</span>');}
     return s;
   }
   window.daCover=cover;
@@ -7225,7 +7227,9 @@ window.addEventListener('pageshow',function(e){if(e.persisted)check()});window.a
 setInterval(function(){if(dia()!==d0&&document.visibilityState==='visible'&&!ocupado())location.reload()},10*60e3)})();</script>
 <style id="da-photo-css">
 .cover,.capa-thumb{position:relative}.featured .cover,.sheet .cover{position:absolute}
-.cover .cv-photo,.capa-thumb .cv-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.92) brightness(.9)}
+.cover .cv-photo,.capa-thumb .cv-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.92) brightness(.9);opacity:0;transition:opacity .35s ease}
+.cv-photo.on{opacity:1}
+svg:has(~.cv-photo) .cv-art{display:none}
 .cv-cred{position:absolute;right:8px;bottom:6px;z-index:1;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.78);text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none;letter-spacing:.2px}
 .featured .cv-cred,.sheet .cv-cred{top:14px;right:16px;bottom:auto}.sheet .cv-cred{top:58px}
 .post .cover .mood{z-index:1}

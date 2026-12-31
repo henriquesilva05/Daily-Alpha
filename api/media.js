@@ -6,6 +6,7 @@
 //                                       (guarda a cópia no Supabase Storage, como a Pixabay pede, e põe-na no post)
 import { fhProfile, hasFinnhub } from '../lib/finnhub.js';
 import { createHash } from 'crypto';
+import sharp from 'sharp';
 
 export const config = { maxDuration: 60 };
 
@@ -50,6 +51,20 @@ function queryFor(p) {
   for (const [re, q] of TEMAS) if (re.test(txt)) return q;
   return CAT[p.cat] || 'stock market chart';
 }
+// Duas cópias leves de cada foto: média (1080 px, para a capa e o carrossel) e miniatura (420 px, para as listas)
+async function versoes(buf) {
+  const base = () => sharp(buf).rotate();
+  const m = await base().resize({ width: 1080, withoutEnlargement: true }).jpeg({ quality: 70, mozjpeg: true, progressive: true }).toBuffer();
+  const t = await base().resize({ width: 420, withoutEnlargement: true }).jpeg({ quality: 66, mozjpeg: true, progressive: true }).toBuffer();
+  return { m, t };
+}
+async function sobe(path, body) {
+  const up = await fetch(`${SBU()}/storage/v1/object/news-img/${path}`, { method: 'POST', headers: { apikey: SBK(), Authorization: `Bearer ${SBK()}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000' }, body });
+  if (!up.ok) throw new Error('upload ' + up.status + ' ' + (await up.text()).slice(0, 120));
+  return `${SBU()}/storage/v1/object/public/news-img/${path}`;
+}
+const thumbOf = u => String(u).replace(/(_m)?\.jpg$/, '_s.jpg');
+
 const hash = s => createHash('sha1').update(String(s)).digest('hex').slice(0, 16);
 
 async function pixabay(q) {
@@ -84,14 +99,13 @@ async function fotosNoticias(diasN) {
           usadas.add(h.id);
           const src = h.largeImageURL || h.webformatURL;
           const img = await fetch(src); if (!img.ok) throw new Error('download ' + img.status);
-          const buf = Buffer.from(await img.arrayBuffer());
-          const path = `${dia.data}/${h.id}.jpg`;
-          const up = await fetch(`${SBU()}/storage/v1/object/news-img/${path}`, { method: 'POST', headers: { apikey: SBK(), Authorization: `Bearer ${SBK()}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000' }, body: buf });
-          if (!up.ok) throw new Error('upload ' + up.status + ' ' + (await up.text()).slice(0, 120));
-          row = { day: dia.data, title_hash: th, pix_id: h.id, url: `${SBU()}/storage/v1/object/public/news-img/${path}`, page: h.pageURL, author: h.user, query: q };
+          const v = await versoes(Buffer.from(await img.arrayBuffer()));
+          const url = await sobe(`${dia.data}/${h.id}_m.jpg`, v.m);
+          await sobe(`${dia.data}/${h.id}_s.jpg`, v.t);
+          row = { day: dia.data, title_hash: th, pix_id: h.id, url, page: h.pageURL, author: h.user, query: q };
           await sb('/rest/v1/news_images', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(row) });
         }
-        await sb('/rest/v1/rpc/set_news_photo', { method: 'POST', body: JSON.stringify({ d: dia.data, idx: i, foto: { url: row.url, page: row.page, autor: row.author } }) });
+        await sb('/rest/v1/rpc/set_news_photo', { method: 'POST', body: JSON.stringify({ d: dia.data, idx: i, foto: { url: row.url, thumb: /_m\.jpg$/.test(row.url) ? thumbOf(row.url) : undefined, page: row.page, autor: row.author } }) });
         feitos.push({ dia: dia.data, i, q: row.query });
       } catch (e) { erros.push({ i, e: String(e.message || e).slice(0, 160) }); }
     }
@@ -99,11 +113,33 @@ async function fotosNoticias(diasN) {
   return { ok: true, feitos, erros };
 }
 
+// Passa as fotos antigas (originais da Pixabay, 200-500 KB) para as versões leves
+async function encolher(diasN) {
+  const rows = await sb('/rest/v1/site_content?key=eq.news&select=data');
+  const dias = (rows && rows[0] && rows[0].data && rows[0].data.dias || []).slice(0, Math.max(1, Math.min(+diasN || 3, 30)));
+  const feitos = [], erros = [], t0 = Date.now();
+  for (const dia of dias) for (let i = 0; i < (dia.posts || []).length; i++) {
+    if (Date.now() - t0 > 45e3) return { ok: true, feitos, erros, falta: true };
+    const f = dia.posts[i].foto;
+    if (!f || !f.url || /_m\.jpg$/.test(f.url) || !ALLOWED.test(f.url)) continue;
+    try {
+      const r = await fetch(f.url); if (!r.ok) throw new Error('download ' + r.status);
+      const v = await versoes(Buffer.from(await r.arrayBuffer()));
+      const nome = f.url.split('/news-img/')[1].replace(/\.jpg$/, '');
+      const url = await sobe(`${nome}_m.jpg`, v.m); await sobe(`${nome}_s.jpg`, v.t);
+      await sb('/rest/v1/rpc/set_news_photo', { method: 'POST', body: JSON.stringify({ d: dia.data, idx: i, foto: { ...f, url, thumb: thumbOf(url) } }) });
+      await sb(`/rest/v1/news_images?url=eq.${encodeURIComponent(f.url)}`, { method: 'PATCH', body: JSON.stringify({ url }) });
+      feitos.push({ dia: dia.data, i, kb: [Math.round(v.m.length / 1024), Math.round(v.t.length / 1024)] });
+    } catch (e) { erros.push({ dia: dia.data, i, e: String(e.message || e).slice(0, 160) }); }
+  }
+  return { ok: true, feitos, erros };
+}
 
 const ALLOWED = /^https:\/\/(cdn\.pixabay\.com\/|pixabay\.com\/|static2\.finnhub\.io\/|static\.finnhub\.io\/|mdxcvflzskqetvtprhew\.supabase\.co\/storage\/v1\/object\/public\/news-img\/)/;
 
 export default async function handler(req, res) {
   try {
+    if (req.query.action === 'encolher') { res.setHeader('Cache-Control', 'no-store'); res.status(200).json(await encolher(req.query.dias)); return; }
     if (req.query.action === 'news') { res.setHeader('Cache-Control', 'no-store'); res.status(200).json(await fotosNoticias(req.query.dias)); return; }
     const q = String(req.query.q || '').slice(0, 100);
     if (q) {
