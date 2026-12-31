@@ -93,7 +93,9 @@ async function run() {
   // o que publicar sozinho: por omissão só o post do feed (a história leva o autocolante do link,
   // que a API não permite, e o Reel não é publicado). Para mudar: variável IG_PUBLISH=post,story,reel
   const on = String(process.env.IG_PUBLISH || 'post').split(',').map(x => x.trim());
-  const want = { post: !!m.post && on.includes('post') && !isReelDay(now.day), story: !!m.story && on.includes('story'), reel: (!!m.reel && on.includes('reel')) || isReelDay(now.day) };
+  // se o reel falhar e às 10:30 ainda não tiver saído, publica o carrossel nesse dia (o feed nunca fica vazio)
+  const reelFalhou = isReelDay(now.day) && !row.published.reel && row.errors.reel && now.min >= 10 * 60 + 30;
+  const want = { post: !!m.post && on.includes('post') && (!isReelDay(now.day) || reelFalhou), story: !!m.story && on.includes('story'), reel: ((!!m.reel && on.includes('reel')) || isReelDay(now.day)) && !(reelFalhou && !row.containers.reel) };
   for (const k of Object.keys(want)) {
     if (!want[k] || row.containers[k] || row.published[k]) continue;
     try {
