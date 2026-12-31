@@ -10,7 +10,7 @@ import { carouselData, carouselCaption, reelCaption } from '../lib/carousel.js';
 // reel automático (vídeo feito pelo site com as notícias do dia): só nestes dias da semana (0 = domingo) e a partir desta data
 const REEL_FROM = process.env.IG_REEL_FROM || '2027-01-04';
 const REEL_DAYS = String(process.env.IG_REEL_DAYS || '1,3,5').split(',').map(Number);
-const REEL_PREP = 11 * 60, REEL_PUB = 11 * 60 + 30; // prepara a partir das 11:00 e publica às 11:30 (o carrossel sai às 9:45)
+// nesses dias o reel substitui o carrossel (seria a mesma informação) e sai à mesma hora, 9:45
 const isReelDay = d => d >= REEL_FROM && REEL_DAYS.includes(new Date(d + 'T12:00:00Z').getUTCDay());
 // a partir deste dia o post do feed passa a ser um carrossel (capa + notícias + convite)
 const CAROUSEL_FROM = process.env.IG_CAROUSEL_FROM || '2027-01-01';
@@ -76,7 +76,7 @@ async function meta() {
 async function run() {
   const A = api(), now = lisbon();
   if (!A.tok) return { ok: false, reason: 'Falta a variável IG_TOKEN na Vercel.' };
-  if (now.min < 9 * 60 + 35 || now.min > 12 * 60 + 30) return { ok: true, reason: 'fora da janela (9:35–12:30)' };
+  if (now.min < 9 * 60 + 35 || now.min > 12 * 60) return { ok: true, reason: 'fora da janela (9:35–12:00)' };
   // o post do feed é feito pelo próprio site, com as notícias de hoje guardadas na base de dados;
   // a história e o Reel (se estiverem ligados em IG_PUBLISH) continuam a vir do ramo "media"
   const d = await newsDay(now.day);
@@ -93,10 +93,9 @@ async function run() {
   // o que publicar sozinho: por omissão só o post do feed (a história leva o autocolante do link,
   // que a API não permite, e o Reel não é publicado). Para mudar: variável IG_PUBLISH=post,story,reel
   const on = String(process.env.IG_PUBLISH || 'post').split(',').map(x => x.trim());
-  const want = { post: !!m.post && on.includes('post'), story: !!m.story && on.includes('story'), reel: (!!m.reel && on.includes('reel')) || isReelDay(now.day) };
+  const want = { post: !!m.post && on.includes('post') && !isReelDay(now.day), story: !!m.story && on.includes('story'), reel: (!!m.reel && on.includes('reel')) || isReelDay(now.day) };
   for (const k of Object.keys(want)) {
     if (!want[k] || row.containers[k] || row.published[k]) continue;
-    if (k === 'reel' && isReelDay(now.day) && now.min < REEL_PREP) continue;
     try {
       let p;
       if (k === 'post' && now.day >= CAROUSEL_FROM) {
@@ -138,7 +137,6 @@ async function run() {
     for (const k of ['post', 'story', 'reel']) {
       const cid = row.containers[k];
       if (!cid || row.published[k]) continue;
-      if (k === 'reel' && isReelDay(now.day) && now.min < REEL_PUB) continue;
       try {
         const s = await A.call(cid, { fields: 'status_code' });
         if (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') { row.errors[k] = 'O Instagram recusou o ficheiro (' + s.status_code + ').'; delete row.containers[k]; continue; }
