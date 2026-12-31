@@ -6927,13 +6927,17 @@ function chart(){var el=document.getElementById('rc-ch'),H=D.hist;if(!el)return;
 /* ---------- imagem para partilhar ---------- */
 var IMG=null;
 function shareImg(){var Ys=yearStats(),cv=document.createElement('canvas');cv.width=1080;cv.height=1920;var c=cv.getContext('2d');
-  var f=(document.fonts&&document.fonts.ready)||Promise.resolve();f.then(function(){
+  var f=(document.fonts&&document.fonts.ready)||Promise.resolve(),LG=new Image();
+  // o símbolo vem do próprio ícone do site (como letra, alguns telemóveis desenhavam um «a» em vez do α)
+  var lgp=new Promise(function(ok){LG.onload=function(){ok(true)};LG.onerror=function(){ok(false)};LG.src='/icon-512.png'});
+  Promise.all([f,lgp]).then(function(rs){var lgOk=rs[1];
   var g=c.createLinearGradient(0,0,1080,1920);g.addColorStop(0,'#1d3a8a');g.addColorStop(.55,'#0b1430');g.addColorStop(1,'#060b1a');c.fillStyle=g;c.fillRect(0,0,1080,1920);
   var r1=c.createRadialGradient(980,120,0,980,120,700);r1.addColorStop(0,'rgba(52,211,153,.35)');r1.addColorStop(1,'rgba(52,211,153,0)');c.fillStyle=r1;c.fillRect(0,0,1080,1920);
   var r2=c.createRadialGradient(80,1700,0,80,1700,800);r2.addColorStop(0,'rgba(126,164,255,.30)');r2.addColorStop(1,'rgba(126,164,255,0)');c.fillStyle=r2;c.fillRect(0,0,1080,1920);
   var FD='"Montserrat","Figtree",system-ui,sans-serif',FB='"Figtree","Inter",system-ui,sans-serif';
   // logo
-  c.fillStyle='#fff';rr(c,90,110,92,92,24);c.fill();c.fillStyle='#0b1430';c.font='800 62px '+FD;c.textAlign='center';c.textBaseline='middle';c.fillText('α',136,152);
+  if(lgOk){c.save();rr(c,90,110,92,92,24);c.clip();c.drawImage(LG,90,110,92,92);c.restore()}else{c.fillStyle='#fff';rr(c,90,110,92,92,24);c.fill();c.fillStyle='#0b1430';c.font='italic 800 64px Georgia,"Times New Roman",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('\u03B1',136,148)}
+  c.textBaseline='middle';
   c.textAlign='left';c.fillStyle='#fff';c.font='800 50px '+FD;c.fillText('Daily',206,156);var w=c.measureText('Daily ').width;c.font='500 50px '+FD;c.fillStyle='rgba(255,255,255,.75)';c.fillText('Alpha',206+w,156);
   c.textBaseline='alphabetic';c.fillStyle='rgba(255,255,255,.8)';c.font='700 34px '+FB;c.fillText(T('O MEU RECAP','MY RECAP').split('').join(String.fromCharCode(8202)),90,330);
   c.fillStyle='#fff';c.font='800 190px '+FD;c.fillText(Ys.Y,80,520);
