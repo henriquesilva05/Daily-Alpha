@@ -153,5 +153,11 @@
     "deploymentEnabled": {
       "media": false
     }
+  },
+  "functions": {
+    "api/igvideo.js": {
+      "includeFiles": "node_modules/ffmpeg-static/ffmpeg",
+      "memory": 2048
+    }
   }
 }
